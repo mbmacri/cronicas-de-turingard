@@ -1,0 +1,17 @@
+# Free peasant (humanario 3.8). Signature: straw hat; tunic for men, kirtle for women.
+id: npc_profile.free_peasant
+group: rural
+social_rank: 2
+rank_jitter: 1
+locations: [structure.village, structure.farm]
+default_tier: background
+gender_weights: {male: 0.55, female: 0.45}
+age_range: [16, 70]
+wealth: {min: 1, max: 3}
+actions: [talk.rumors, sell.food, ask.help]
+knowledge_topics: [topic.local_rumors, topic.harvest, topic.weather]
+companion_eligible: false
+outfit_sets: [outfit.peasant_work]
+signature: [garment.straw_hat]
+marks: {mud: 0.5}
+narrative_tags: [village_folk]

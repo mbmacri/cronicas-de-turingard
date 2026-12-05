@@ -1,0 +1,351 @@
+# NPC appearance description (humanario 5.6), Latin American Spanish.
+# Keys ending in .m / .f are the masculine and feminine forms of an adjective.
+msgid ""
+msgstr ""
+"Language: es_419\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "appearance.sentence"
+msgstr "{person} de unos {years} años, {hair}{facial_hair}, {build}. Viste {outfit}.{accessories}{marks}"
+
+msgid "appearance.person.male"
+msgstr "Hombre"
+
+msgid "appearance.person.female"
+msgstr "Mujer"
+
+msgid "appearance.hair.with_color"
+msgstr "con el pelo {color} {style}"
+
+msgid "appearance.hair.grey"
+msgstr "con el pelo canoso {style}"
+
+msgid "appearance.hair.bald.m"
+msgstr "calvo"
+
+msgid "appearance.hair.bald.f"
+msgstr "calva"
+
+msgid "appearance.hair.tonsure"
+msgstr "con tonsura y el pelo {color} alrededor"
+
+msgid "appearance.hair.tonsure_grey"
+msgstr "con tonsura y una corona de canas"
+
+msgid "appearance.hair_style.hair.crop"
+msgstr "muy corto"
+
+msgid "appearance.hair_style.hair.short_messy"
+msgstr "corto y revuelto"
+
+msgid "appearance.hair_style.hair.short_wavy"
+msgstr "corto y ondulado"
+
+msgid "appearance.hair_style.hair.curly"
+msgstr "rizado"
+
+msgid "appearance.hair_style.hair.bob"
+msgstr "a la altura de la mandíbula"
+
+msgid "appearance.hair_style.hair.bob_short"
+msgstr "a media melena"
+
+msgid "appearance.hair_style.hair.long"
+msgstr "largo y suelto"
+
+msgid "appearance.hair_style.hair.ponytail"
+msgstr "recogido en una cola"
+
+msgid "appearance.hair_style.hair.braid_long"
+msgstr "en una trenza larga"
+
+msgid "appearance.hair_color.black"
+msgstr "negro"
+
+msgid "appearance.hair_color.dark_brown"
+msgstr "castaño oscuro"
+
+msgid "appearance.hair_color.brown"
+msgstr "castaño"
+
+msgid "appearance.hair_color.auburn"
+msgstr "cobrizo"
+
+msgid "appearance.hair_color.red"
+msgstr "rojizo"
+
+msgid "appearance.hair_color.blond"
+msgstr "rubio"
+
+msgid "appearance.hair_color.ash_blond"
+msgstr "rubio ceniza"
+
+msgid "appearance.facial_hair.stubble"
+msgstr ", barba de varios días"
+
+msgid "appearance.facial_hair.moustache"
+msgstr ", bigote"
+
+msgid "appearance.facial_hair.beard"
+msgstr ", barba corta"
+
+msgid "appearance.facial_hair.full_beard"
+msgstr ", barba tupida"
+
+msgid "appearance.build.thin"
+msgstr "de complexión delgada"
+
+msgid "appearance.build.average"
+msgstr "de complexión mediana"
+
+msgid "appearance.build.heavy"
+msgstr "de complexión robusta"
+
+msgid "appearance.build.strong"
+msgstr "de brazos fuertes"
+
+msgid "appearance.build.tall"
+msgstr "de buena estatura"
+
+msgid "appearance.build.short"
+msgstr "de poca estatura"
+
+msgid "appearance.garment.garment.shirt"
+msgstr "camisa|f"
+
+msgid "appearance.garment.garment.hose"
+msgstr "calzas|fp"
+
+msgid "appearance.garment.garment.shoes"
+msgstr "zapatos|mp"
+
+msgid "appearance.garment.garment.tunic"
+msgstr "túnica|f"
+
+msgid "appearance.garment.garment.kirtle"
+msgstr "saya|f"
+
+msgid "appearance.garment.garment.surcoat"
+msgstr "sobreveste|f"
+
+msgid "appearance.garment.garment.habit"
+msgstr "hábito|m"
+
+msgid "appearance.garment.garment.leather_apron"
+msgstr "delantal de cuero|m"
+
+msgid "appearance.garment.garment.coif"
+msgstr "cofia|f"
+
+msgid "appearance.garment.garment.hood"
+msgstr "capucha|f"
+
+msgid "appearance.garment.garment.straw_hat"
+msgstr "sombrero de paja|m"
+
+msgid "appearance.article.m"
+msgstr "un"
+
+msgid "appearance.article.f"
+msgstr "una"
+
+msgid "appearance.article.mp"
+msgstr "unos"
+
+msgid "appearance.article.fp"
+msgstr "unas"
+
+msgid "appearance.material.linen"
+msgstr "de lino"
+
+msgid "appearance.material.wool_coarse"
+msgstr "de lana basta"
+
+msgid "appearance.material.wool"
+msgstr "de lana"
+
+msgid "appearance.material.wool_fine"
+msgstr "de lana fina"
+
+msgid "appearance.material.silk"
+msgstr "de seda"
+
+msgid "appearance.material.velvet"
+msgstr "de terciopelo"
+
+msgid "appearance.color.undyed"
+msgstr "crudo|cruda|crudos|crudas"
+
+msgid "appearance.color.oatmeal"
+msgstr "beige|beige|beige|beige"
+
+msgid "appearance.color.grey"
+msgstr "gris|gris|grises|grises"
+
+msgid "appearance.color.russet"
+msgstr "pardo|parda|pardos|pardas"
+
+msgid "appearance.color.ochre"
+msgstr "ocre|ocre|ocres|ocres"
+
+msgid "appearance.color.olive"
+msgstr "verde oliva|verde oliva|verde oliva|verde oliva"
+
+msgid "appearance.color.woad"
+msgstr "azul pálido|azul pálido|azul pálido|azul pálido"
+
+msgid "appearance.color.leather_brown"
+msgstr "marrón|marrón|marrones|marrones"
+
+msgid "appearance.color.black"
+msgstr "negro|negra|negros|negras"
+
+msgid "appearance.color.madder_red"
+msgstr "rojo|roja|rojos|rojas"
+
+msgid "appearance.color.indigo"
+msgstr "azul índigo|azul índigo|azul índigo|azul índigo"
+
+msgid "appearance.color.green"
+msgstr "verde|verde|verdes|verdes"
+
+msgid "appearance.color.scarlet"
+msgstr "escarlata|escarlata|escarlata|escarlata"
+
+msgid "appearance.color.purple"
+msgstr "púrpura|púrpura|púrpura|púrpura"
+
+msgid "appearance.color.straw"
+msgstr ""
+
+msgid "appearance.wear.new"
+msgstr "nuevo|nueva|nuevos|nuevas"
+
+msgid "appearance.wear.worn"
+msgstr "gastado|gastada|gastados|gastadas"
+
+msgid "appearance.wear.patched"
+msgstr "remendado|remendada|remendados|remendadas"
+
+msgid "appearance.dirt.soot"
+msgstr "tiznado|tiznada|tiznados|tiznadas"
+
+msgid "appearance.dirt.mud"
+msgstr "embarrado|embarrada|embarrados|embarradas"
+
+msgid "appearance.dirt.flour"
+msgstr "enharinado|enharinada|enharinados|enharinadas"
+
+msgid "appearance.dirt.blood"
+msgstr "manchado de sangre|manchada de sangre|manchados de sangre|manchadas de sangre"
+
+msgid "appearance.heraldry.settlement"
+msgstr "con las armas de la ciudad ({blazon})"
+
+msgid "appearance.heraldry.house"
+msgstr "con las armas de su casa ({blazon})"
+
+msgid "appearance.list.and"
+msgstr "{a} y {b}"
+
+msgid "appearance.accessories"
+msgstr " Lleva {items}."
+
+msgid "appearance.accessory.accessory.smith_hammer"
+msgstr "un martillo de herrero"
+
+msgid "appearance.accessory.accessory.halberd"
+msgstr "una alabarda"
+
+msgid "appearance.accessory.accessory.staff"
+msgstr "un cayado"
+
+msgid "appearance.accessory.accessory.cross"
+msgstr "una cruz de madera al cuello"
+
+msgid "appearance.accessory.accessory.pouch"
+msgstr "una bolsa al cinto"
+
+msgid "appearance.marks"
+msgstr " Tiene {marks}."
+
+msgid "appearance.mark.freckles"
+msgstr "pecas"
+
+msgid "appearance.mark.pox_scars"
+msgstr "marcas de viruela"
+
+msgid "appearance.mark.sunburn"
+msgstr "la piel curtida por el sol"
+
+msgid "appearance.mark.scar_cheek"
+msgstr "una cicatriz en la mejilla"
+
+msgid "appearance.mark.scar_brow"
+msgstr "una cicatriz en la ceja"
+
+msgid "appearance.mark.soot"
+msgstr "hollín en la cara"
+
+msgid "appearance.mark.burns_hands"
+msgstr "quemaduras en las manos"
+
+msgid "heraldry.partition.plain"
+msgstr "De {a}"
+
+msgid "heraldry.partition.per_pale"
+msgstr "Partido de {a} y {b}"
+
+msgid "heraldry.partition.per_fess"
+msgstr "Cortado de {a} y {b}"
+
+msgid "heraldry.partition.per_bend"
+msgstr "Tronchado de {a} y {b}"
+
+msgid "heraldry.partition.quarterly"
+msgstr "Cuartelado de {a} y {b}"
+
+msgid "heraldry.charge"
+msgstr "{partition}, {charge} de {tincture}"
+
+msgid "heraldry.charge_counterchanged"
+msgstr "{partition}, {charge} de lo uno en lo otro"
+
+msgid "heraldry.tincture.or"
+msgstr "oro"
+
+msgid "heraldry.tincture.argent"
+msgstr "plata"
+
+msgid "heraldry.tincture.gules"
+msgstr "gules"
+
+msgid "heraldry.tincture.azure"
+msgstr "azur"
+
+msgid "heraldry.tincture.vert"
+msgstr "sinople"
+
+msgid "heraldry.tincture.sable"
+msgstr "sable"
+
+msgid "heraldry.tincture.purpure"
+msgstr "púrpura"
+
+msgid "heraldry.charge.mullet"
+msgstr "una estrella"
+
+msgid "heraldry.charge.roundel"
+msgstr "un roel"
+
+msgid "heraldry.charge.lozenge"
+msgstr "un losange"
+
+msgid "heraldry.charge.crescent"
+msgstr "un creciente"
+
+msgid "heraldry.charge.cross"
+msgstr "una cruz"
+
+msgid "heraldry.charge.tower"
+msgstr "una torre"

@@ -1,0 +1,12 @@
+# Heraldic vocabulary (humanario 5.5). Rule of tincture: never a colour on a colour or a
+# metal on a metal. Visible names live in locales/.
+tinctures:
+  or:      {kind: metal, hex: "#e2b53c"}
+  argent:  {kind: metal, hex: "#efefea"}
+  gules:   {kind: colour, hex: "#b3261e"}
+  azure:   {kind: colour, hex: "#21508f"}
+  vert:    {kind: colour, hex: "#2d7a3a"}
+  sable:   {kind: colour, hex: "#232120"}
+  purpure: {kind: colour, hex: "#6a3076"}
+partitions: [plain, per_pale, per_fess, per_bend, quarterly]
+charges: [mullet, roundel, lozenge, crescent, cross, tower]

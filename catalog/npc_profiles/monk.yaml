@@ -1,0 +1,17 @@
+# Monk (humanario 3.4). Signature: habit and tonsure (nuns are a separate profile).
+id: npc_profile.monk
+group: clergy
+social_rank: 2
+rank_jitter: 1
+locations: [structure.monastery]
+default_tier: functional
+gender_weights: {male: 1.0, female: 0.0}
+age_range: [18, 80]
+wealth: {min: 1, max: 3}
+actions: [offer.lodging, heal.light, rescue.after_defeat]
+knowledge_topics: [topic.scripture, topic.herbs, topic.monastery_archive]
+companion_eligible: false
+outfit_sets: [outfit.monastic]
+signature: [garment.habit, hair.tonsure]
+marks: {}
+narrative_tags: [monastery]
