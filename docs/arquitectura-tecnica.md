@@ -1,6 +1,6 @@
 # Arquitectura técnica — decisiones
 
-Documento de referencia con las decisiones técnicas de **Crónicas de Turingard**. Complementa `diseno/dinamica-del-juego.md`. Estado: **en definición** (sesión iniciada el 5 de diciembre de 2026).
+Documento de referencia con las decisiones técnicas de **Crónicas de Turingard**. Complementa `docs/dinamica-del-juego.md`. Estado: **en definición** (sesión iniciada el 5 de diciembre de 2026).
 
 ## Contexto del desarrollo
 
@@ -17,12 +17,13 @@ Documento de referencia con las decisiones técnicas de **Crónicas de Turingard
 - Se descarta la versión web: los límites de memoria del navegador, la descarga de recursos por red y la falta de exportación web en los motores fuertes no compensan.
 - Reemplaza el punto "Motor 3D web para gráficos realistas" de la lista de pendientes del documento de dinámica.
 
-### 2. Gráficos: estilizados, no realistas (confirmado; realista más adelante, ver sección 17)
+### 2. Gráficos: estilizados durante el desarrollo, realistas como objetivo final (decidido el 5 de diciembre de 2026)
 
-- Se prioriza **jugabilidad, portabilidad y facilidad de programación** por sobre el realismo gráfico.
-- Dirección de arte estilizada (low-poly o pintada a mano), en tercera persona y con temática medieval.
-- Ventajas: assets libres disponibles (CC0), requisitos de hardware más bajos (deja GPU y memoria libres para modelos locales) y envejecimiento o cicatrices resueltos con texturas, accesorios y variantes de modelo.
-- El realismo queda como posible mejora futura.
+- **Desarrollo en estilo estilizado** (low-poly), en tercera persona y con temática medieval. Mientras se construye y se prueba el juego se prioriza **jugabilidad, portabilidad y facilidad de programación**.
+- **Objetivo final: realista.** Cuando el juego funcione y la jugabilidad esté probada, los modelos se refinan hacia el realismo sin tocar la lógica (ver sección 17). El realismo no es una mejora opcional: es el destino del arte del juego.
+- **Las PoC de assets cubren las dos versiones** (`hero` estilizado, `hero_real` y `hero_hd` realistas) para conocer desde el principio los límites del enfoque.
+- **Consecuencia para el contenido:** todo personaje o criatura que entre al juego tiene que tener un camino viable hacia su versión realista. Para las criaturas, eso significa que exista un modelo externo realista aceptable (ver `docs/bestiario.md`, sección 1).
+- Ventajas del estilizado durante el desarrollo: modelos que se generan y se iteran rápido por código, requisitos de hardware más bajos (deja GPU y memoria libres para modelos locales) y envejecimiento o cicatrices resueltos con accesorios y variantes de modelo.
 
 ### 3. Motor: Godot 4 (GDScript) + "cerebro" en Python — **confirmado**
 
@@ -254,7 +255,7 @@ docs/           diseño y arquitectura (fuente de verdad)
     - Piezas: lofts (anillos a lo largo de una cadena de huesos), elipsoides y cajas, con espejado y ruido con semilla.
     - Geometría, skinning automático y muestreo de animaciones en NumPy puro, testeables sin Blender.
     - Ensamblado y export con **Blender como módulo de Python (`bpy`)**, en el grupo opcional de dependencias `assets` (no lo instalan `uv sync` ni la CI). También renderiza previews PNG para que un agente revise su trabajo.
-  - **Cuerpos base públicos (prueba hecha, ver `docs/poc-base-mpfb.md`):** un humano realista de MakeHuman/MPFB (assets CC0) se extrae una vez a `assets/bases/` y el generador lo usa como cuerpo, con nuestro esqueleto, animaciones y variantes. Pendiente decidir la dirección de arte (estilizado o semirrealista) antes de adoptarlo.
+  - **Cuerpos base públicos (prueba hecha, ver `docs/poc-base-mpfb.md`):** un humano realista de MakeHuman/MPFB (assets CC0) se extrae una vez a `assets/bases/` y el generador lo usa como cuerpo, con nuestro esqueleto, animaciones y variantes. **Adoptado para la versión realista de los humanos** (secciones 2 y 17); durante el desarrollo se usan los modelos estilizados.
   - **Kits CC0 estilizados** (por ejemplo, Quaternius y Kenney) como base para estructuras, vegetación y objetos.
   - **Generadores 3D por IA externos:** opción a evaluar más adelante, revisando licencia y compatibilidad con el esqueleto y las animaciones.
 - **Esqueletos compartidos por plan corporal** en `catalog/rigs/` (hoy humanoide y cuadrúpedo; el esquema ya admite alado y serpentino). Las animaciones de cada plan están en `catalog/animations/` y sirven para todos sus modelos. Un modelo puede mover articulaciones, pero nunca renombrar ni re-emparentar huesos.
