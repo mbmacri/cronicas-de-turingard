@@ -1,6 +1,6 @@
 # Humanario — versión 1
 
-Documento de referencia con los perfiles de personajes no jugadores (PNJ) de **Crónicas de Turingard** y el sistema para que cada uno se vea distinto. Complementa `docs/dinamica-del-juego.md` (secciones 7, 11, 13 y 14), `docs/arquitectura-tecnica.md` (secciones 16 y 17) y `docs/bestiario.md`. Estado: **v1** (5 de diciembre de 2026). Decisiones confirmadas el mismo día: época de referencia, proporciones de hombres y mujeres, y niños.
+Documento de referencia con los perfiles de personajes no jugadores (PNJ) de **Crónicas de Turingard** y el sistema para que cada uno se vea distinto. Complementa `docs/dinamica-del-juego.md` (secciones 7, 11, 13 y 14), `docs/arquitectura-tecnica.md` (secciones 16 y 17) y `docs/bestiario.md`. Estado: **v1** (5 de diciembre de 2026). Decisiones confirmadas el mismo día: época de referencia, proporciones de hombres y mujeres, niños, generador propio para la versión estilizada (sección 6.2) y los campos `heraldry` y distintivo de peinado del perfil (sección 4).
 
 ## Resumen
 
@@ -246,7 +246,7 @@ marks: { soot: 0.8, burns_hands: 0.3 }                         # probabilidad de
 narrative_tags: [prosthesis_maker, village_heart]
 ```
 
-Implementado en la PoC de multitud (`docs/poc-multitud-pnj.md`), con cinco perfiles en `catalog/npc_profiles/`. El vocabulario de prendas, materiales, colores, peinados, barbas y accesorios está en `catalog/wardrobe.yaml`, y los conjuntos en `catalog/outfits.yaml`. **Cambio a aprobar (5 de diciembre de 2026):** se sumaron el campo `heraldry` y la posibilidad de que el distintivo sea un peinado.
+Implementado en la PoC de multitud (`docs/poc-multitud-pnj.md`), con cinco perfiles en `catalog/npc_profiles/`. El vocabulario de prendas, materiales, colores, peinados, barbas y accesorios está en `catalog/wardrobe.yaml`, y los conjuntos en `catalog/outfits.yaml`. **Decidido el 5 de diciembre de 2026:** se sumaron el campo `heraldry` y la posibilidad de que el distintivo sea un peinado.
 
 ## 5. Variabilidad visual
 
@@ -356,11 +356,15 @@ La receta y los ids de prendas, peinados y accesorios son los mismos en las dos 
 
 ### 6.2 Versión estilizada
 
-> **Cambio a aprobar (5 de diciembre de 2026, PoC de multitud):** la PoC eligió el **generador low-poly propio** como base del estilizado, en lugar de los kits de Quaternius. Usa el mismo mecanismo que el realista: un cuerpo con las 19 formas de mezcla comunes, prendas desde el cuerpo, faldas y piezas rígidas. Los kits traen cuerpos fijos sin formas de mezcla, prendas modeladas para cada cuerpo y atuendos de fantasía sin hábito, saya ni sobreveste. Pueden servir más adelante para peinados. Ver `docs/poc-multitud-pnj.md`, pregunta 6.
+**Decidido el 5 de diciembre de 2026: generador low-poly propio** (PoC de multitud, `docs/poc-multitud-pnj.md`, pregunta 6).
 
-- **Kits CC0 modulares de Quaternius:** *Universal Base Characters* (6 cuerpos, 20 peinados, color de piel y ojos ajustables) y *Modular Character Outfits – Fantasy* (12 atuendos en 62 piezas intercambiables, con 3 texturas cada uno). Ambos usan un rig humanoide propio, así que hay que mapearlos al esqueleto estándar.
-- Personajes modulares CC0 de System G6 (caballero, mago, comerciante, herrero, posadero) como complemento.
-- Para lo que falte, el generador low-poly propio.
+- **Mismo mecanismo que el realista:** un cuerpo con las 19 formas de mezcla comunes (sexo, edad, peso, musculatura y 12 de rostro), prendas generadas desde el cuerpo que heredan sus formas de mezcla, faldas y piezas rígidas. Cada prenda o peinado nuevo es un bloque de YAML en `catalog/npc_assets/stylized.yaml`.
+- **Liviano:** unos 2 300 triángulos por PNJ y 1,8 MB para toda la biblioteca.
+- **Se descartaron como base los kits de Quaternius** (*Universal Base Characters* y *Modular Character Outfits – Fantasy*):
+  - traen 6 cuerpos fijos sin formas de mezcla y prendas modeladas para cada cuerpo, así que no sirven para cuerpos y rostros continuos;
+  - sus atuendos son de fantasía genérica, sin hábito, saya ni sobreveste de época;
+  - usan su propio esqueleto.
+- **Uso opcional de kits CC0** (Quaternius, System G6): solo como piezas sueltas, por ejemplo peinados u objetos, mapeadas al esqueleto estándar y con los mismos ids del vestuario.
 
 ### 6.3 Lo que hay que construir propio
 
@@ -375,8 +379,8 @@ Rige la política de licencias del bestiario (CC0, CC-BY, CC-BY-SA, CC-BY-NC y C
 |---|---|---|
 | **MakeHuman / MPFB (assets del sistema)** | CC0 | Malla base, deformaciones de cuerpo y rostro, pieles, ojos, cejas, peinados. El código de MPFB es GPL, pero solo se usan los assets. |
 | **Repositorio comunitario de MakeHuman** | CC0 o CC-BY, según el asset | Peinados, prendas y deformaciones extra. Revisar asset por asset. |
-| **Quaternius** (*Universal Base Characters*, *Modular Character Outfits – Fantasy*, *Universal Animation Library*) | CC0 | Versión estilizada completa; animaciones humanoides. |
-| **System G6 — Modular RPG Characters** | CC0 | Personajes modulares de rol, ~45 animaciones cada uno. |
+| **Quaternius** (*Universal Base Characters*, *Modular Character Outfits – Fantasy*, *Universal Animation Library*) | CC0 | Opcional: peinados, objetos o animaciones sueltas. Ya no es la base del estilizado (sección 6.2). |
+| **System G6 — Modular RPG Characters** | CC0 | Opcional: piezas sueltas y animaciones de referencia. |
 | **ambientCG, Poly Haven** | CC0 | Telas, cuero, metal, madera. |
 | **Armoria** | MIT (código) | Referencia para el generador de heráldica. |
 | **Láminas de vestuario de dominio público** (Albert Kretschmer, siglo XIX, y manuscritos medievales) | Dominio público | Referencia visual de época para diseñar las prendas. |

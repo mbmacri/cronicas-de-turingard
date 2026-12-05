@@ -160,7 +160,7 @@ Los fps medidos (Godot por software: 4–5 estilizado, 1–2 realista; visor: 2�
 
 ### 6. Estilizado: ¿generador propio o kits de Quaternius?
 
-**Generador propio.** ⚠️ **Cambio de diseño para aprobar:** la sección 6.2 del humanario planteaba los kits de Quaternius como base del estilizado. Evalué los dos caminos:
+**Generador propio. Decidido el 5 de diciembre de 2026** (sección 6.2 del humanario, que antes planteaba los kits de Quaternius como base del estilizado). Evalué los dos caminos:
 
 - **Quaternius** (*Universal Base Characters* y *Modular Character Outfits – Fantasy*), según sus páginas: CC0, 6 cuerpos fijos y unos 13 000 triángulos por base, 20 peinados y 12 atuendos de fantasía en 62 piezas.
   - Las prendas vienen modeladas para cada cuerpo, sin formas de mezcla documentadas. Habría que reajustarlas para cada combinación de peso, edad y rostro, que es justo lo que este sistema evita.
@@ -174,11 +174,11 @@ Los fps medidos (Godot por software: 4–5 estilizado, 1–2 realista; visor: 2�
 
 ## Decisiones tomadas en la PoC
 
-Ninguna cambia el diseño salvo la marcada en la pregunta 6.
+Dos cambian el diseño y quedaron aprobadas el 5 de diciembre de 2026: el generador propio (pregunta 6) y los campos nuevos del perfil.
 
 - **Ubicación:** el generador va en `simulation/appearance.py`, como proponía el encargo; la heráldica, en `simulation/heraldry.py`. El renderizado del blasón (Pillow) va en `tools/assets/heraldry_render.py`, porque es del lado de los assets.
 - **El sexo es una forma de mezcla (`female`)**, no un cuerpo aparte. MakeHuman usa la misma topología para los dos, así que una sola biblioteca de prendas y peinados sirve para hombres y mujeres. Lo mismo vale para el estilizado.
-- **Esquema del perfil:** se sumaron el campo `heraldry` (`settlement` o `house`) y la posibilidad de que el distintivo sea un peinado (`hair.tonsure`). Actualicé la sección 4 del humanario.
+- **Esquema del perfil:** se sumaron el campo `heraldry` (`settlement` o `house`) y la posibilidad de que el distintivo sea un peinado (`hair.tonsure`). Aprobado el 5 de diciembre de 2026 y registrado en la sección 4 del humanario.
 - **Accesorios de asta:** van en un punto de enganche propio (`pole_r`).
 - **Texto para el LLM:** sale de plantillas `.po` con formas de género (`m|f|mp|fp`) y un lector mínimo de `.po` en `core/i18n.py` (sin dependencias nuevas).
 

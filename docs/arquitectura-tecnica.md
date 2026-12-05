@@ -256,7 +256,7 @@ docs/           diseño y arquitectura (fuente de verdad)
     - Geometría, skinning automático y muestreo de animaciones en NumPy puro, testeables sin Blender.
     - Ensamblado y export con **Blender como módulo de Python (`bpy`)**, en el grupo opcional de dependencias `assets` (no lo instalan `uv sync` ni la CI). También renderiza previews PNG para que un agente revise su trabajo.
   - **Cuerpos base públicos (prueba hecha, ver `docs/poc-base-mpfb.md`):** un humano realista de MakeHuman/MPFB (assets CC0) se extrae una vez a `assets/bases/` y el generador lo usa como cuerpo, con nuestro esqueleto, animaciones y variantes. **Adoptado para la versión realista de los humanos** (secciones 2 y 17); durante el desarrollo se usan los modelos estilizados.
-  - **Kits CC0 estilizados** (por ejemplo, Quaternius y Kenney) como base para estructuras, vegetación y objetos.
+  - **Kits CC0 estilizados** (por ejemplo, Quaternius y Kenney) como base para estructuras, vegetación y objetos. Los humanos estilizados usan el generador propio (decidido el 5 de diciembre de 2026, `docs/humanario.md`, sección 6.2).
   - **Generadores 3D por IA externos:** opción a evaluar más adelante, revisando licencia y compatibilidad con el esqueleto y las animaciones.
 - **Esqueletos compartidos por plan corporal** en `catalog/rigs/` (hoy humanoide y cuadrúpedo; el esquema ya admite alado y serpentino). Las animaciones de cada plan están en `catalog/animations/` y sirven para todos sus modelos. Un modelo puede mover articulaciones, pero nunca renombrar ni re-emparentar huesos.
 - **Variantes en un solo `.glb` por personaje:**
