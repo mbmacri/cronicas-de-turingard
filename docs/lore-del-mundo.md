@@ -1,6 +1,6 @@
 # Lore del mundo — Turingard
 
-Documento de referencia con el nombre y el trasfondo fijo del mundo. Complementa `diseno/dinamica-del-juego.md`. Estado: **en construcción** (iniciado el 5 de diciembre de 2026).
+Documento de referencia con el nombre y el trasfondo fijo del mundo. Complementa `docs/dinamica-del-juego.md`. Estado: **en construcción** (iniciado el 5 de diciembre de 2026).
 
 ## Nombre
 

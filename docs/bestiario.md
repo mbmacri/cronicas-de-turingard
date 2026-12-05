@@ -1,6 +1,6 @@
 # Bestiario — versión 1
 
-Documento de referencia con el bestiario inicial de **Crónicas de Turingard**. Complementa `docs/dinamica-del-juego.md` (sección 13) y `docs/arquitectura-tecnica.md` (secciones 13.6 y 16). Estado: **propuesta v1** (5 de diciembre de 2026), pendiente de revisión. Política de licencias actualizada el mismo día.
+Documento de referencia con el bestiario inicial de **Crónicas de Turingard**. Complementa `docs/dinamica-del-juego.md` (sección 13) y `docs/arquitectura-tecnica.md` (secciones 13.6 y 16). Estado: **propuesta v1** (5 de diciembre de 2026), pendiente de revisión y del barrido de modelos realistas. Política de licencias y criterio de selección actualizados el mismo día.
 
 ## Resumen
 
@@ -9,7 +9,8 @@ Documento de referencia con el bestiario inicial de **Crónicas de Turingard**. 
 - Todas son **bestias sin inteligencia**, como fija el diseño. Se descartan goblins, orcos, centauros, mantícoras (con cara humana) y cualquier criatura que hable o tenga sociedad.
 - Muchas vienen de los **bestiarios medievales** (yale, bonnacon, basilisco, grifo, lindworm). Su folclore es de dominio público y le da a la IA material de leyendas y supersticiones.
 - **Licencias por asset** (decisión del 5 de diciembre de 2026): además de CC0 y CC-BY se aceptan CC-BY-SA, CC-BY-NC y CC-BY-NC-SA. El juego es abierto y no comercial; quien quiera venderlo tendrá que reemplazar los assets NC.
-- **Fuente de la forma:** depende de la dirección de arte. Con el aspecto final semirrealista (ver `docs/poc-personaje-final.md`), los modelos externos pasan a ser la vía principal para las criaturas y el generador paramétrico queda para variantes, accesorios y criaturas sin buen modelo disponible (ver sección 1).
+- **Fuente de la forma (decidido el 5 de diciembre de 2026):** durante el desarrollo todas las criaturas usan **modelos estilizados** del generador paramétrico. La versión final es **realista**, a partir de **modelos externos** adaptados al pipeline (ver `docs/arquitectura-tecnica.md`, secciones 2 y 17).
+- **Criterio de selección:** una criatura entra al bestiario solo si tiene un **camino viable hacia su versión realista**, en general un modelo externo con licencia aceptada. La lista de esta v1 queda **sujeta al barrido de candidatos** (ver sección 1).
 - Se ordenan en **cuatro fases** según el esqueleto que necesitan, empezando por las que funcionan con los rigs que ya existen (humanoide y cuadrúpedo).
 
 ## 1. Política de licencias para assets
@@ -53,13 +54,11 @@ Documento de referencia con el bestiario inicial de **Crónicas de Turingard**. 
 
 ### Generador propio o modelos externos
 
-La prueba del personaje final llevó al héroe a ~34.000 triángulos con texturas PBR. Eso cambia el balance para las criaturas:
+La prueba del personaje final llevó al héroe a ~34.000 triángulos con texturas PBR. Con la dirección de arte decidida (estilizado durante el desarrollo, realista al final), cada criatura tiene **dos versiones** con el mismo contrato visual (esqueleto, animaciones, variantes y puntos de enganche; arquitectura, sección 17):
 
-- **Con el aspecto final semirrealista, los modelos externos son la vía principal.** El generador paramétrico produce bien low-poly, pero no hay una base equivalente a MPFB para cuadrúpedos ni criaturas fantásticas. Una criatura semirrealista hecha con lofts y elipsoides desentonaría al lado del héroe.
-- **El generador se mantiene** para:
-  - adaptar los modelos externos al pipeline: reesqueletizar o mapear huesos al rig estándar, reducir triángulos (LOD), recolorear y agregar variantes (cicatrices, tamaños, el ejemplar legendario);
-  - criaturas sin un modelo externo aceptable;
-  - la rama estilizada, si al final se elige esa dirección de arte.
+- **Versión estilizada (desarrollo): generador paramétrico.** Es la que se usa para construir y probar el juego. Sigue el flujo de la PoC y el presupuesto de triángulos de la sección 2.
+- **Versión realista (final): modelos externos.** No hay una base equivalente a MPFB para cuadrúpedos ni criaturas fantásticas, y una criatura realista hecha con lofts y elipsoides no alcanzaría el nivel del héroe. El generador se usa para adaptar esos modelos al pipeline: mapear huesos al rig estándar, reducir triángulos (LOD), recolorear y agregar variantes (cicatrices, tamaños, el ejemplar legendario).
+- **Criterio de selección:** como el destino es realista, **no entra al bestiario una criatura sin un modelo externo realista aceptable** (o un plan concreto para obtenerlo). El barrido de candidatos de los pendientes es el que confirma la lista. La oferta parece escasa para algunas, como el grifo (ver la muestra de abajo); si no hay modelo, se reemplaza la criatura por otra del imaginario medieval o se deja para más adelante.
 - **Lo difícil siguen siendo las animaciones.** La mayoría de los modelos gratuitos traen una sola animación o ninguna. Conviene priorizar los que traen varias y, una vez mapeados al rig estándar, reutilizar las animaciones entre criaturas del mismo plan corporal.
 - **Peso:** los modelos escaneados o esculpidos pueden superar los 100.000 triángulos. Se reducen con Blender sin pantalla (decimado y horneado de normales) y van al almacén por contenido, no a git.
 
@@ -79,9 +78,9 @@ Búsqueda de modelos descargables y animados (5 de diciembre de 2026), sin el fa
 
 ### Texturas
 
-- **Criaturas:** colores por vértice y sombreado plano, con estampados (rayas, manchas, escamas) generados por código, como recomienda el informe de la PoC. No hace falta UV ni imágenes.
+- **Criaturas (versión estilizada):** colores por vértice y sombreado plano, con estampados (rayas, manchas, escamas) generados por código, como recomienda el informe de la PoC. No hace falta UV ni imágenes.
 - **Terreno, estructuras y utilería:** materiales CC0 de Poly Haven y ambientCG, reducidos a baja resolución.
-- Si se adopta el semirrealismo, se evalúan mapas de detalle CC0 (cuero, piedra, escamas) aplicados con proyección triplanar, para no depender de UV en mallas generadas. Antes hay que verificar qué materiales de pieles y escamas hay realmente disponibles.
+- **Versión realista:** las texturas vienen con el modelo externo. Para completarlas o unificarlas se evalúan mapas de detalle CC0 (cuero, piedra, escamas) aplicados con proyección triplanar, para no depender de UV en mallas generadas. Antes hay que verificar qué materiales de pieles y escamas hay realmente disponibles.
 
 ## 2. Planes corporales (esqueletos)
 
@@ -95,7 +94,7 @@ Búsqueda de modelos descargables y animados (5 de diciembre de 2026), sin el fa
 | `arachnid` | **Nuevo** | araña gigante | Ocho patas. Sirve después para escorpiones u otros artrópodos. |
 | `avian` | Futuro | (fauna menor: cuervos) | Fuera de la v1. |
 
-**Presupuesto de triángulos propuesto** (para mantenerse bajo el límite de 512 KiB por `.glb`): pequeña 600–1.000, mediana 1.000–2.000, grande 2.000–4.000, legendaria 4.000–8.000. Como referencia, el héroe tiene 1.804 y el huargo 1.122.
+**Presupuesto de triángulos de la versión estilizada** (para mantenerse bajo el límite de 512 KiB por `.glb`; la versión realista va al almacén por contenido con su propio presupuesto): pequeña 600–1.000, mediana 1.000–2.000, grande 2.000–4.000, legendaria 4.000–8.000. Como referencia, el héroe tiene 1.804 y el huargo 1.122.
 
 ## 3. Biomas provisionales
 
@@ -240,11 +239,11 @@ Si una criatura usa un asset externo (por ejemplo, un marcador provisorio), su d
 | **3** | Rigs `serpentine` y `arachnid`; postura baja del cuadrúpedo | araña gigante, lindworm, basilisco | Completar los poco comunes. |
 | **4** | Presupuesto alto de triángulos; animaciones especiales (aliento, emerger del agua) | dragón, gran sierpe, gólem | Legendarias, como anclas de los primeros hilos conductores. |
 
-Para cada criatura el flujo es el de la PoC: YAML → generador → `.glb` → visor en artifact → iteración desde el celular.
+Para cada criatura el flujo es el de la PoC: YAML → generador → `.glb` → visor en artifact → iteración desde el celular. Antes de modelar la versión estilizada de una criatura, tiene que estar identificado su candidato realista (criterio de selección, sección 1).
 
 ## Pendientes
 
-- Barrido completo de candidatos externos para las 21 criaturas (script con la API de Sketchfab que registre licencia, triángulos, animaciones y señales de fan art).
+- **Barrido completo de candidatos externos realistas para las 21 criaturas** (script con la API de Sketchfab que registre licencia, triángulos, animaciones y señales de fan art). Es el filtro que confirma o recorta la lista de la v1.
 - PoC de adaptación de un modelo externo: mapeo al rig estándar, LOD, variantes y licencia en el manifiesto.
 - Confirmar el gólem y los cinco rasgos sobrenaturales.
 - Confirmar el tono de las criaturas más curiosas del bestiario medieval (bonnacon, yale).
