@@ -9,6 +9,8 @@ Identifiers are English keys (for example `biome.pine_forest`). Player-visible n
 - `rigs/<body_plan>.yaml`: standard skeleton per body plan (humanoid, quadruped).
 - `animations/<body_plan>.yaml`: animations shared by every model of that body plan.
 - `characters/*.yaml`, `creatures/*.yaml`: parts, materials, age morphs and variants of each model.
+- `bases/<id>.yaml`: recipes for realistic base meshes extracted from MakeHuman/MPFB into
+  `assets/bases/` (see `docs/poc-base-mpfb.md`).
 
 The generator (`brain/src/turingard/tools/assets/`) turns them into `assets/models/*.glb`.
 See `docs/poc-assets-parametricos.md`.

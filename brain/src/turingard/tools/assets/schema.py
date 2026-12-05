@@ -270,6 +270,65 @@ class AgeSpec(_Strict):
         return tints
 
 
+# --------------------------------------------------------------------------- base meshes
+
+
+class BaseAsset(_Strict):
+    subdir: str
+    file: str
+    type: str
+
+
+class BaseRecipe(_Strict):
+    """How to extract a realistic base mesh (catalog/bases/<id>.yaml)."""
+
+    id: str
+    generator: Literal["mpfb"]
+    rig: str
+    macro: dict[str, float]
+    ages: dict[str, dict[str, float]]
+    assets: dict[str, BaseAsset]
+
+    _id = field_validator("id")(_check_id)
+
+    @model_validator(mode="after")
+    def _check_ages(self) -> BaseRecipe:
+        if set(self.ages) != set(AGE_STAGES):
+            raise ValueError(f"base ages must be exactly {AGE_STAGES}")
+        if "body" not in self.assets:
+            raise ValueError("a base needs a 'body' asset")
+        return self
+
+
+class Region(_Strict):
+    """Paint body faces whose dominant bone matches ``bones`` (globs) and whose position
+    along that bone (0 = head, 1 = tail) is within ``t``. First matching region wins."""
+
+    bones: list[str]
+    material: str
+    t: tuple[float, float] = (-10.0, 10.0)
+
+
+class BaseRef(_Strict):
+    """Use an extracted base mesh (assets/bases/<id>.npz) as the model's body."""
+
+    id: str
+    regions: list[Region]
+    default_material: str
+    offsets: dict[str, float] = Field(default_factory=dict[str, float])
+    """material -> push along the normal in meters (clothes thickness)."""
+    split: dict[str, str] = Field(default_factory=dict[str, str])
+    """dominant bone -> node: body faces moved to their own node (for amputations)."""
+    assets: dict[str, str] = Field(default_factory=dict[str, str])
+    """extra base asset (eyes, eyebrows, hair) -> material; eyes split into eye_l/eye_r."""
+    asset_nodes: dict[str, str] = Field(default_factory=dict[str, str])
+    """extra base asset -> node (default: body)."""
+    finger_curl: float = Field(default=0.0, ge=0.0, le=100.0)
+    """Degrees each finger joint bends toward the palm (about 70-80 makes a fist)."""
+    eye_iris: str = "pupil"
+    """Material for the front of each eyeball (the rest uses the ``eyes`` material)."""
+
+
 # --------------------------------------------------------------------------- model
 
 
@@ -305,7 +364,8 @@ class ModelDef(_Strict):
     joints: dict[str, tuple[Vec3, Vec3]] = Field(default_factory=dict[str, tuple[Vec3, Vec3]])
     """Per-bone [head, tail] overrides of the standard rig (names and parents stay)."""
     materials: dict[str, Material]
-    parts: list[Part]
+    base: BaseRef | None = None
+    parts: list[Part] = Field(default_factory=list[Part])
     age: AgeSpec | None = None
     variants: list[Variant] = Field(default_factory=list[Variant])
 
@@ -319,6 +379,13 @@ class ModelDef(_Strict):
         for part in self.parts:
             if part.material not in self.materials:
                 raise ValueError(f"part {part.id!r}: unknown material {part.material!r}")
+        if self.base is not None:
+            used = [r.material for r in self.base.regions] + [self.base.default_material]
+            used += list(self.base.assets.values()) + list(self.base.offsets)
+            used += [self.base.eye_iris] if "eyes" in self.base.assets else []
+            for material in used:
+                if material not in self.materials:
+                    raise ValueError(f"base: unknown material {material!r}")
         if self.age is not None:
             for material in self.age.tints:
                 if material not in self.materials:

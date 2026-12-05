@@ -107,7 +107,7 @@ const GALLERY = "__TURINGARD_GALLERY__";
 
 const LABELS = {idle:'Reposo', walk:'Caminar', attack:'Atacar', scar_face:'Cicatriz', eye_lost:'Ojo perdido',
   arm_amputated:'Brazo amputado', iron_hand:'Mano de hierro', peg_leg:'Pata de palo', sword:'Espada',
-  left_arm:'Brazo izquierdo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', warg:'Huargo'};
+  left_arm:'Brazo izquierdo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', hero_real:'Héroe realista', warg:'Huargo'};
 const label = id => LABELS[id] || id.replace(/_/g,' ').replace(/^./, c => c.toUpperCase());
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

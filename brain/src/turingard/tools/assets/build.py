@@ -9,8 +9,9 @@ from typing import Any
 import yaml
 
 from turingard.tools.assets.animation import SampledAnimation, sample_all
+from turingard.tools.assets.base_mesh import BaseData, load_base
 from turingard.tools.assets.geometry import BuiltGeometry, build_geometry
-from turingard.tools.assets.schema import AGE_MORPHS, AnimationSet, ModelDef, Rig
+from turingard.tools.assets.schema import AGE_MORPHS, AnimationSet, BaseRecipe, ModelDef, Rig
 
 META_FORMAT = 1
 MODEL_DIRS = ("characters", "creatures")
@@ -35,6 +36,15 @@ def load_rig(catalog: Path, body_plan: str) -> Rig:
 
 def load_animation_set(catalog: Path, body_plan: str) -> AnimationSet:
     return AnimationSet.model_validate(_load_yaml(catalog / "animations" / f"{body_plan}.yaml"))
+
+
+def load_base_recipe(catalog: Path, base_id: str) -> BaseRecipe:
+    return BaseRecipe.model_validate(_load_yaml(catalog / "bases" / f"{base_id}.yaml"))
+
+
+def base_path(catalog: Path, base_id: str) -> Path:
+    """Extracted base meshes live beside the generated models (assets/bases/)."""
+    return catalog.parent / "assets" / "bases" / f"{base_id}.npz"
 
 
 def model_path(catalog: Path, model_id: str) -> Path:
@@ -123,6 +133,12 @@ def prepare(catalog: Path, model_id: str) -> BuildInput:
     model = load_model(catalog, model_id)
     rig = load_rig(catalog, model.body_plan)
     anim_set = load_animation_set(catalog, model.body_plan)
-    geo = build_geometry(model, rig)
+    base: BaseData | None = None
+    if model.base is not None:
+        path = base_path(catalog, model.base.id)
+        if not path.exists():
+            raise FileNotFoundError(f"{path} is missing: run `extract-base {model.base.id}`")
+        base = load_base(path)
+    geo = build_geometry(model, rig, base)
     anims = sample_all(anim_set, rig)
     return BuildInput(model, rig, anim_set, geo, anims, build_meta(model, geo, anim_set))

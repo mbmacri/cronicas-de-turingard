@@ -1,0 +1,27 @@
+# Realistic human base mesh, extracted from MakeHuman / MPFB (all assets CC0).
+# `python -m turingard.tools.assets extract-base human_male` rebuilds
+# assets/bases/human_male.npz; it needs Blender (bpy) with the MPFB extension and the
+# MakeHuman system assets pack installed (see docs/poc-base-mpfb.md).
+#
+# Macro sliders are MakeHuman's (0..1). Age: 0.1875 = 11 years, 0.5 = 25, 1.0 = 90.
+id: human_male
+generator: mpfb
+rig: game_engine
+macro:
+  gender: 1.0
+  caucasian: 0.8
+  african: 0.1
+  asian: 0.1
+  muscle: 0.62
+  weight: 0.5
+  height: 0.55
+  proportions: 0.6
+ages:
+  young: {age: 0.5}
+  mature: {age: 0.66}
+  old: {age: 0.9, muscle: 0.48, weight: 0.56}
+assets:
+  body: {subdir: proxymeshes, file: male1591.proxy, type: Proxymeshes}
+  eyes: {subdir: eyes, file: low-poly.mhclo, type: Eyes}
+  eyebrows: {subdir: eyebrows, file: eyebrow001.mhclo, type: Eyebrows}
+  hair: {subdir: hair, file: short02.mhclo, type: Hair}

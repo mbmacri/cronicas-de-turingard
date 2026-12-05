@@ -14,6 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from turingard.core.rng import make_rng
+from turingard.tools.assets.base_mesh import BaseData, build_base_pieces
 from turingard.tools.assets.schema import (
     AGE_MORPHS,
     AgeOp,
@@ -55,6 +56,10 @@ class Piece:
     """Per-vertex point on the part axis (used by radial age ops and jitter)."""
     faces: list[tuple[int, ...]]
     weights: list[Weights]
+    face_material: list[str] | None = None
+    """Per-face materials (base meshes); ``None`` means ``material`` everywhere."""
+    morph_base: dict[str, FloatArray] = field(default_factory=dict[str, FloatArray])
+    """age stage -> starting positions before age ops (base meshes bring their own)."""
 
 
 @dataclass
@@ -113,15 +118,23 @@ def mirror_name(name: str) -> str:
     return name.replace("_l_", "_r_") if "_l_" in name else name.replace("_r_", "_l_")
 
 
-def resolve_joints(rig: Rig, model: ModelDef) -> list[Joint]:
+def resolve_joints(
+    rig: Rig, model: ModelDef, base_joints: dict[str, tuple[FloatArray, FloatArray]] | None = None
+) -> list[Joint]:
+    """Joint positions: the rig's defaults, replaced by the base mesh's skeleton (if any),
+    replaced by the model's own ``joints`` overrides."""
     names = set(rig.bone_names())
     unknown = set(model.joints) - names
     if unknown:
         raise ValueError(f"{model.id}: joint overrides for unknown bones {sorted(unknown)}")
     joints: list[Joint] = []
     for bone in rig.bones:
-        head, tail = model.joints.get(bone.name, (bone.head, bone.tail))
-        joints.append(Joint(bone.name, bone.parent, _v(head), _v(tail)))
+        head, tail = _v(bone.head), _v(bone.tail)
+        if base_joints and bone.name in base_joints:
+            head, tail = base_joints[bone.name]
+        if bone.name in model.joints:
+            head, tail = (_v(x) for x in model.joints[bone.name])
+        joints.append(Joint(bone.name, bone.parent, head, tail))
     return joints
 
 
@@ -411,9 +424,9 @@ def apply_op(op: AgeOp, verts: FloatArray, anchors: FloatArray) -> FloatArray:
     return verts + direction * fall * op.amount * _v(op.axis_weights)
 
 
-def _age_positions(ops: list[AgeOp], piece: Piece) -> FloatArray:
-    verts = piece.verts.copy()
-    anchors = piece.anchors.copy()
+def _age_positions(ops: list[AgeOp], piece: Piece, stage: str) -> FloatArray:
+    verts = piece.morph_base.get(stage, piece.verts).copy()
+    anchors = verts.copy() if stage in piece.morph_base else piece.anchors.copy()
     for op in ops:
         if _matches(piece.part_id, op.parts):
             new = apply_op(op, verts, anchors)
@@ -426,15 +439,42 @@ def _age_positions(ops: list[AgeOp], piece: Piece) -> FloatArray:
 # --------------------------------------------------------------------------- assembly
 
 
-def build_geometry(model: ModelDef, rig: Rig) -> BuiltGeometry:
+def _base_pieces(
+    model: ModelDef, rig: Rig, base: BaseData | None
+) -> tuple[dict[str, tuple[FloatArray, FloatArray]] | None, list[Piece]]:
+    if model.base is None:
+        return None, []
+    if base is None:
+        raise ValueError(f"{model.id}: base mesh {model.base.id!r} was not loaded")
+    base_joints, raw = build_base_pieces(model.base, base, rig)
+    pieces = [
+        Piece(
+            p.part_id,
+            p.node,
+            p.face_material[0],
+            True,
+            p.verts["young"],
+            p.verts["young"].copy(),
+            p.faces,
+            p.weights,
+            face_material=p.face_material,
+            morph_base={"age_mature": p.verts["mature"], "age_old": p.verts["old"]},
+        )
+        for p in raw
+    ]
+    return base_joints, pieces
+
+
+def build_geometry(model: ModelDef, rig: Rig, base: BaseData | None = None) -> BuiltGeometry:
     if model.body_plan != rig.body_plan:
         raise ValueError(
             f"{model.id}: body plan {model.body_plan} does not match rig {rig.body_plan}"
         )
-    joints = resolve_joints(rig, model)
+    base_joints, base_pieces = _base_pieces(model, rig, base)
+    joints = resolve_joints(rig, model, base_joints)
     by_name = {j.name: j for j in joints}
 
-    pieces: list[tuple[Piece, float]] = []
+    pieces: list[tuple[Piece, float]] = [(p, 0.0) for p in base_pieces]
     for part in model.parts:
         piece = build_piece(part, by_name)
         pieces.append((piece, part.jitter))
@@ -477,12 +517,12 @@ def build_geometry(model: ModelDef, rig: Rig) -> BuiltGeometry:
         for piece in group:
             verts.append(piece.verts)
             faces += [tuple(i + offset for i in f) for f in piece.faces]
-            mats += [piece.material] * len(piece.faces)
+            mats += piece.face_material or [piece.material] * len(piece.faces)
             smooth += [piece.smooth] * len(piece.faces)
             weights += piece.weights
             if model.age is not None:
-                morphs["age_mature"].append(_age_positions(model.age.mature, piece))
-                morphs["age_old"].append(_age_positions(model.age.old, piece))
+                morphs["age_mature"].append(_age_positions(model.age.mature, piece, "age_mature"))
+                morphs["age_old"].append(_age_positions(model.age.old, piece, "age_old"))
             offset += len(piece.verts)
         node = NodeMesh(name, np.vstack(verts), faces, mats, smooth, weights)
         if model.age is not None:

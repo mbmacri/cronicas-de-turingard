@@ -7,6 +7,7 @@ Run from ``brain/`` with the optional Blender dependency group::
     uv run --group assets python -m turingard.tools.assets preview hero     # PNG contact sheet
     uv run python -m turingard.tools.assets viewer hero warg                # review HTML
     uv run python -m turingard.tools.assets gallery <commit-sha>            # gallery HTML
+    uv run --group assets python -m turingard.tools.assets extract-base human_male  # needs MPFB
 """
 
 from __future__ import annotations
@@ -112,6 +113,16 @@ def cmd_viewer(ids: list[str], root: Path | None, out: Path) -> Path:
     return out
 
 
+def cmd_extract_base(base_id: str, root: Path | None) -> Path:
+    from turingard.tools.assets.build import base_path, load_base_recipe
+    from turingard.tools.assets.mpfb_extract import extract
+
+    catalog, _ = _paths(root)
+    path = extract(load_base_recipe(catalog, base_id), base_path(catalog, base_id))
+    print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
+    return path
+
+
 def cmd_gallery(ref: str, out: Path) -> Path:
     out.write_text(gallery_html(ref), encoding="utf-8")
     print(out)
@@ -134,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
     p_gal = sub.add_parser("gallery", help="gallery HTML that loads models via jsDelivr")
     p_gal.add_argument("ref", help="commit hash (jsDelivr caches branches, so never 'main')")
     p_gal.add_argument("--out", type=Path, default=Path("gallery.html"))
+    p_base = sub.add_parser("extract-base", help="extract a realistic base mesh (needs bpy + MPFB)")
+    p_base.add_argument("id")
     args = parser.parse_args(argv)
 
     if args.cmd == "build":
@@ -142,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_preview(args.id, args.root, args.out)
     elif args.cmd == "viewer":
         cmd_viewer(args.ids, args.root, args.out)
+    elif args.cmd == "extract-base":
+        cmd_extract_base(args.id, args.root)
     else:
         cmd_gallery(args.ref, args.out)
     return 0

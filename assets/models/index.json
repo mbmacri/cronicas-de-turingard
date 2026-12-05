@@ -6,6 +6,11 @@
       "bytes": 329532
     },
     {
+      "id": "hero_real",
+      "file": "hero_real.glb",
+      "bytes": 479116
+    },
+    {
       "id": "warg",
       "file": "warg.glb",
       "bytes": 200964

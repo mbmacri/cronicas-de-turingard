@@ -9,6 +9,13 @@ import pytest
 from pydantic import ValidationError
 
 from turingard.tools.assets.animation import quat_from_euler, sample_all
+from turingard.tools.assets.base_mesh import (
+    apose_joints,
+    humanoid_weights,
+    load_base,
+    map_bone,
+    tpose,
+)
 from turingard.tools.assets.build import (
     find_repo_root,
     list_models,
@@ -17,12 +24,7 @@ from turingard.tools.assets.build import (
     load_rig,
     prepare,
 )
-from turingard.tools.assets.geometry import (
-    build_geometry,
-    build_piece,
-    euler_matrix,
-    resolve_joints,
-)
+from turingard.tools.assets.geometry import build_geometry, build_piece, euler_matrix
 from turingard.tools.assets.glb import read_glb
 from turingard.tools.assets.schema import AGE_MORPHS, LoftPart, ModelDef
 from turingard.tools.assets.viewer import gallery_html, review_html
@@ -82,10 +84,9 @@ def test_unknown_part_material_is_rejected() -> None:
 
 @pytest.mark.parametrize("model_id", MODELS)
 def test_skin_weights_are_normalized_and_use_rig_bones(model_id: str) -> None:
-    model = load_model(CATALOG, model_id)
-    rig = load_rig(CATALOG, model.body_plan)
-    bones = set(rig.bone_names())
-    for node in build_geometry(model, rig).nodes:
+    inp = prepare(CATALOG, model_id)
+    bones = set(inp.rig.bone_names())
+    for node in inp.geometry.nodes:
         assert len(node.weights) == len(node.verts)
         for w in node.weights:
             assert set(w) <= bones
@@ -95,9 +96,7 @@ def test_skin_weights_are_normalized_and_use_rig_bones(model_id: str) -> None:
 
 @pytest.mark.parametrize("model_id", MODELS)
 def test_geometry_is_deterministic(model_id: str) -> None:
-    model = load_model(CATALOG, model_id)
-    rig = load_rig(CATALOG, model.body_plan)
-    a, b = build_geometry(model, rig), build_geometry(model, rig)
+    a, b = prepare(CATALOG, model_id).geometry, prepare(CATALOG, model_id).geometry
     for na, nb in zip(a.nodes, b.nodes, strict=True):
         assert np.array_equal(na.verts, nb.verts)
         for m in na.morphs:
@@ -123,9 +122,9 @@ def _signed_volume(verts: np.ndarray, faces: list[tuple[int, ...]]) -> float:
 
 @pytest.mark.parametrize("model_id", MODELS)
 def test_closed_parts_face_outward(model_id: str) -> None:
-    model = load_model(CATALOG, model_id)
-    rig = load_rig(CATALOG, model.body_plan)
-    joints = {j.name: j for j in resolve_joints(rig, model)}
+    inp = prepare(CATALOG, model_id)
+    model = inp.model
+    joints = {j.name: j for j in inp.geometry.joints}
     for part in model.parts:
         if isinstance(part, LoftPart) and "none" in (part.cap_start, part.cap_end):
             continue
@@ -135,9 +134,9 @@ def test_closed_parts_face_outward(model_id: str) -> None:
 
 @pytest.mark.parametrize("model_id", MODELS)
 def test_convex_primitives_have_outward_normals(model_id: str) -> None:
-    model = load_model(CATALOG, model_id)
-    rig = load_rig(CATALOG, model.body_plan)
-    joints = {j.name: j for j in resolve_joints(rig, model)}
+    inp = prepare(CATALOG, model_id)
+    model = inp.model
+    joints = {j.name: j for j in inp.geometry.joints}
     for part in model.parts:
         if isinstance(part, LoftPart):
             continue
@@ -197,6 +196,51 @@ def test_looping_animations_close_the_loop(body_plan: str) -> None:
                 assert np.allclose(np.abs(q[0] @ q[-1]), 1.0, atol=1e-6), (anim.name, bone)
 
 
+# --------------------------------------------------------------------------- base meshes
+
+BASES_DIR = ROOT / "assets" / "bases"
+
+
+def test_every_mpfb_bone_maps_to_the_humanoid_rig() -> None:
+    base = load_base(BASES_DIR / "human_male.npz")
+    rig = set(load_rig(CATALOG, "humanoid").bone_names())
+    for name in base.rig:
+        assert {bone for bone, _ in map_bone(name)} <= rig
+
+
+def test_base_weights_are_normalized_with_four_influences() -> None:
+    base = load_base(BASES_DIR / "human_male.npz")
+    rig = load_rig(CATALOG, "humanoid")
+    for obj in base.objects.values():
+        w, _ = humanoid_weights(obj, rig)
+        assert np.allclose(w.sum(axis=1), 1.0)
+        assert int((w > 0).sum(axis=1).max()) <= 4
+
+
+def test_tpose_straightens_arms_along_x() -> None:
+    base = load_base(BASES_DIR / "human_male.npz")
+    rig = load_rig(CATALOG, "humanoid")
+    joints, _ = tpose(apose_joints(base, rig))
+    for side, sign in (("l", 1.0), ("r", -1.0)):
+        for bone in (f"upperarm_{side}", f"forearm_{side}", f"hand_{side}"):
+            head, tail = joints[bone]
+            d = (tail - head) / np.linalg.norm(tail - head)
+            assert np.allclose(d, [sign, 0.0, 0.0], atol=1e-9)
+
+
+def test_base_mesh_ages_share_topology_and_differ() -> None:
+    base = load_base(BASES_DIR / "human_male.npz")
+    body = base.objects["body"]
+    young, old = body.verts["young"], body.verts["old"]
+    assert young.shape == old.shape
+    assert 0.01 < float(np.abs(old - young).max()) < 0.2
+
+
+def test_hero_real_splits_limbs_into_variant_nodes() -> None:
+    nodes = {n.name for n in prepare(CATALOG, "hero_real").geometry.nodes}
+    assert {"body", "arm_lower_l", "arm_hand_l", "leg_lower_r", "eye_l", "eye_r", "hair"} <= nodes
+
+
 # --------------------------------------------------------------------------- committed .glb
 
 
@@ -221,8 +265,9 @@ def test_committed_glb_has_bones_animations_and_variants(model_id: str) -> None:
     assert path.stat().st_size < SIZE_BUDGET
 
 
-def test_hero_has_every_wound_variant() -> None:
-    meta = read_glb(MODELS_DIR / "hero.glb").meta()
+@pytest.mark.parametrize("model_id", ["hero", "hero_real"])
+def test_hero_has_every_wound_variant(model_id: str) -> None:
+    meta = read_glb(MODELS_DIR / f"{model_id}.glb").meta()
     ids = {v["id"] for v in meta["variants"]}
     assert {"scar_face", "eye_lost", "arm_amputated", "peg_leg", "iron_hand"} <= ids
     groups = {v["id"]: v["group"] for v in meta["variants"]}
