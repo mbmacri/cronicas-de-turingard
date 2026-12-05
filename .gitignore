@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+build/
+*.egg-info/
+
+# Godot
+.godot/
+*.translation
+
+# Game data generated at runtime
+saves/
+*.sqlite
+*.sqlite-journal
+
+# Secrets
+.env
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
