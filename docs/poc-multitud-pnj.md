@@ -1,6 +1,6 @@
 # PoC: multitud de PNJ (variabilidad visual)
 
-Rama `poc/npc-crowd`. Sigue el encargo de `prompts/poc-multitud-pnj.md` (proyecto) y las secciones 3 a 6 de `docs/humanario.md`. Tarea nueva del backlog: **falta que el PM le asigne el ID**.
+Rama `poc/npc-crowd`. Sigue el encargo de `prompts/poc-multitud-pnj.md` (proyecto) y las secciones 3 a 6 de `docs/humanario.md`. Tarea del backlog: **T75**.
 
 ## Resumen
 
