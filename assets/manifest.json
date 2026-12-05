@@ -6,8 +6,8 @@
       "bytes": 921408
     },
     "models/hero_hd.glb": {
-      "sha256": "8c1334dce29fceeafaf06031ef0ef43684082de2fe918455346d7e61d4317161",
-      "bytes": 3613312
+      "sha256": "56a10ee8df3e96fa03b976fd0fde5fd4fe8b7975dd423f673be79f9433278398",
+      "bytes": 3578032
     },
     "textures/beard/base_color.jpg": {
       "sha256": "5293bef86c1542e09c578cc2e1d1df53c0a5f1d77fc7b761d3ea821d3afb8b02",
@@ -36,6 +36,18 @@
     "textures/chainmail/roughness.jpg": {
       "sha256": "ab7ce479bc79b9bb0f26152e484fcbea89ac565c5ec7c6833fd26d7c418831ef",
       "bytes": 53789
+    },
+    "textures/derived/hero_hd/beard_mature.jpg": {
+      "sha256": "a514544e5b05bfae17918f7e0fb5b09e29eed9fc0fabca8d3de4ac801dc76c32",
+      "bytes": 129158
+    },
+    "textures/derived/hero_hd/beard_old.jpg": {
+      "sha256": "00b4b915fb80a34e3dcc2c1c5e60493d71f802fe2507be8ea5e385fde6564380",
+      "bytes": 164885
+    },
+    "textures/derived/hero_hd/beard_young.jpg": {
+      "sha256": "7d475f74fd501b38eb5b9d2500d51bc238993f46ddc15ff7ebabe461b0ebb8c5",
+      "bytes": 123346
     },
     "textures/eyebrows/base_color.png": {
       "sha256": "826bafc8b870e2fb50fdd566f315f508d06849c019e9972b5f4bdc75d899e29f",

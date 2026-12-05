@@ -258,6 +258,62 @@ def test_hero_real_splits_limbs_into_variant_nodes() -> None:
     assert {"body", "arm_lower_l", "arm_hand_l", "leg_lower_r", "eye_l", "eye_r", "hair"} <= nodes
 
 
+# --------------------------------------------------------------------------- visual contract
+
+
+def _looks() -> dict[str, list[ModelDef]]:
+    by_character: dict[str, list[ModelDef]] = {}
+    for model_id in ALL_MODELS:
+        model = load_model(CATALOG, model_id)
+        by_character.setdefault(model.character or model.id, []).append(model)
+    return by_character
+
+
+def test_hero_has_a_stylized_and_a_realistic_look() -> None:
+    looks = {m.look for m in _looks()["hero"]}
+    assert looks == {"stylized", "realistic"}
+
+
+@pytest.mark.parametrize("character", sorted(_looks()))
+def test_every_look_of_a_character_honors_the_same_contract(character: str) -> None:
+    """Game logic addresses a character by state (age, wounds, gear); any look can render
+    it: same body plan (rig and animations), same variant ids and groups, same age morphs."""
+    models = _looks()[character]
+    reference = models[0]
+    for other in models[1:]:
+        assert other.body_plan == reference.body_plan
+        assert {(v.id, v.group) for v in other.variants} == {
+            (v.id, v.group) for v in reference.variants
+        }
+        assert (other.age is None) == (reference.age is None)
+
+
+def test_skin_paint_mask_follows_the_3d_zone() -> None:
+    from turingard.tools.assets.geometry import NodeMesh
+    from turingard.tools.assets.schema import SkinPaint
+    from turingard.tools.assets.skin_paint import rasterize_mask
+
+    def quad(x: float) -> NodeMesh:
+        verts = np.array(
+            [[x, 0, 0], [x + 0.1, 0, 0], [x + 0.1, 0.1, 0], [x, 0.1, 0]], dtype=np.float64
+        )
+        uv = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+        return NodeMesh(
+            "n", verts, [(0, 1, 2, 3)], ["skin"], [True], [{"head": 1.0}] * 4, face_uvs=[uv]
+        )
+
+    paint = SkinPaint.model_validate(
+        {
+            "id": "beard",
+            "material": "skin",
+            "zone": {"center": [0.05, 0.05, 0], "radii": [0.2, 0.2, 0.2]},
+            "stages": {s: {"color": "#000000", "amount": 1} for s in ("young", "mature", "old")},
+        }
+    )
+    assert rasterize_mask([quad(0.0)], paint, 32).max() > 0.9
+    assert rasterize_mask([quad(5.0)], paint, 32).max() == 0.0
+
+
 # --------------------------------------------------------------------------- content store
 
 

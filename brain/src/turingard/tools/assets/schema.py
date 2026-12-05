@@ -385,6 +385,47 @@ class Garment(_Strict):
     _id = field_validator("id")(_check_id)
 
 
+class Ellipsoid(_Strict):
+    center: Vec3
+    radii: Vec3
+
+
+class PaintStage(_Strict):
+    color: str
+    amount: float = Field(ge=0, le=1)
+
+    @field_validator("color")
+    @classmethod
+    def _hex(cls, value: str) -> str:
+        if not _HEX.match(value):
+            raise ValueError(f"bad color {value!r}")
+        return value
+
+
+class SkinPaint(_Strict):
+    """Paint into the age textures of a base material (a beard that grows with age).
+    The zone is a 3D ellipsoid in model space (T-pose); ``exclude`` keeps lips or nose
+    clean; ``grain`` breaks the color into stubble-like specks (seeded)."""
+
+    id: str
+    material: str
+    zone: Ellipsoid
+    exclude: list[Ellipsoid] = Field(default_factory=list[Ellipsoid])
+    feather: float = Field(default=0.35, gt=0, le=1)
+    grain: float = Field(default=0.5, ge=0, le=1)
+    stages: dict[str, PaintStage]
+    seed: int = 0
+
+    _id = field_validator("id")(_check_id)
+
+    @field_validator("stages")
+    @classmethod
+    def _stages(cls, stages: dict[str, PaintStage]) -> dict[str, PaintStage]:
+        if set(stages) != set(AGE_STAGES):
+            raise ValueError(f"skin paint needs exactly {AGE_STAGES}")
+        return stages
+
+
 class BaseRef(_Strict):
     """Use an extracted base mesh (assets/bases/<id>.npz) as the model's body."""
 
@@ -407,6 +448,7 @@ class BaseRef(_Strict):
     garments: list[Garment] = Field(default_factory=list[Garment])
     age_textures: dict[str, dict[str, str]] = Field(default_factory=dict[str, dict[str, str]])
     """material -> {young|mature|old: texture set}; clients blend the base color by age."""
+    skin_paint: list[SkinPaint] = Field(default_factory=list[SkinPaint])
 
 
 # --------------------------------------------------------------------------- model
@@ -444,8 +486,15 @@ class Material(_Strict):
         return value
 
 
+Look = Literal["stylized", "realistic"]
+
+
 class ModelDef(_Strict):
     id: str
+    character: str | None = None
+    """Game entity this model depicts (defaults to ``id``). Every look of a character must
+    honor the same visual contract: rig, animations, variants and age morphs."""
+    look: Look = "stylized"
     body_plan: BodyPlan
     seed: int = 0
     storage: Literal["git", "store"] = "git"

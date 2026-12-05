@@ -3,17 +3,17 @@
     {
       "id": "hero",
       "file": "hero.glb",
-      "bytes": 329208
+      "bytes": 329300
     },
     {
       "id": "hero_real",
       "file": "hero_real.glb",
-      "bytes": 478812
+      "bytes": 478904
     },
     {
       "id": "warg",
       "file": "warg.glb",
-      "bytes": 200832
+      "bytes": 200924
     }
   ]
 }

@@ -136,6 +136,39 @@ def resolve_textures(
     return files, stages
 
 
+def apply_skin_paint(
+    catalog: Path,
+    model: ModelDef,
+    geo: BuiltGeometry,
+    textures: dict[str, dict[str, Path]],
+    age_textures: dict[str, dict[str, str]],
+) -> None:
+    """Bake skin paint (a growing beard) into derived age textures in the content store and
+    point the material and the age metadata at them. Idempotent: same inputs, same hashes."""
+    import tempfile
+
+    from turingard.tools.assets.skin_paint import bake, rasterize_mask
+
+    assert model.base is not None
+    store = AssetStore(catalog.parent)
+    painted: set[str] = set()
+    for paint in model.base.skin_paint:
+        if paint.material in painted:
+            raise ValueError(f"only one skin paint per material ({paint.material!r})")
+        painted.add(paint.material)
+        stages = age_textures.get(paint.material)
+        if stages is None:
+            raise ValueError(f"skin paint {paint.id!r}: material has no age textures")
+        sources = {stage: store.named(name) for stage, name in stages.items()}
+        mask = rasterize_mask(geo.nodes, paint, 1024)
+        with tempfile.TemporaryDirectory() as tmp:
+            for stage, path in bake(paint, mask, sources, Path(tmp)).items():
+                name = f"textures/derived/{model.id}/{paint.id}_{stage}.jpg"
+                store.put(name, path)
+                stages[stage] = name
+        textures.setdefault(paint.material, {})["base_color"] = store.named(stages["young"])
+
+
 def build_meta(model: ModelDef, geo: BuiltGeometry, anim_set: AnimationSet) -> dict[str, object]:
     """Metadata stored as JSON in the glTF scene extras (``turingard``), read by the viewer
     and by Godot to drive age and variants."""
@@ -170,6 +203,8 @@ def build_meta(model: ModelDef, geo: BuiltGeometry, anim_set: AnimationSet) -> d
     return {
         "format": META_FORMAT,
         "id": model.id,
+        "character": model.character or model.id,
+        "look": model.look,
         "body_plan": model.body_plan,
         "animations": [a.id for a in anim_set.animations],
         "loops": {a.id: a.loop for a in anim_set.animations},
@@ -202,6 +237,8 @@ def prepare(catalog: Path, model_id: str) -> BuildInput:
     geo = build_geometry(model, rig, base)
     anims = sample_all(anim_set, rig)
     textures, age_textures = resolve_textures(catalog, model)
+    if model.base is not None and model.base.skin_paint:
+        apply_skin_paint(catalog, model, geo, textures, age_textures)
     meta = build_meta(model, geo, anim_set)
     extra: list[str] = []
     if age_textures:

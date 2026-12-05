@@ -9,6 +9,8 @@
 #   box:       center, size, rot; `taper` scales the top (+Y) face.
 # `mirror: true` also builds the right-side copy of a left-side part (_l -> _r).
 id: hero
+character: hero
+look: stylized
 body_plan: humanoid
 seed: 7
 

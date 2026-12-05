@@ -17,7 +17,7 @@ Documento de referencia con las decisiones técnicas de **Crónicas de Turingard
 - Se descarta la versión web: los límites de memoria del navegador, la descarga de recursos por red y la falta de exportación web en los motores fuertes no compensan.
 - Reemplaza el punto "Motor 3D web para gráficos realistas" de la lista de pendientes del documento de dinámica.
 
-### 2. Gráficos: estilizados, no realistas
+### 2. Gráficos: estilizados, no realistas (confirmado; realista más adelante, ver sección 17)
 
 - Se prioriza **jugabilidad, portabilidad y facilidad de programación** por sobre el realismo gráfico.
 - Dirección de arte estilizada (low-poly o pintada a mano), en tercera persona y con temática medieval.
@@ -274,13 +274,32 @@ docs/           diseño y arquitectura (fuente de verdad)
 - **Galería:** la plantilla tiene un modo que lee `assets/models/index.json` y los `.glb` del repositorio público vía jsDelivr, fijado a un hash de commit. **Cambio:** el CSP de los artifacts bloquea esas descargas, así que funciona en un navegador normal o en GitHub Pages, no dentro de un artifact. Dentro de un artifact, la galería es el modo revisión con todos los modelos embebidos.
 - **Riesgo principal (rigging y animación sin editor 3D): mitigado.** La PoC generó esqueleto, skinning y animaciones (reposo, caminar, atacar) con calidad aceptable para low-poly. Lo que queda más trabajoso es escribir poses complejas a mano. Próximo paso: definir poses por direcciones objetivo en lugar de ángulos.
 
+### 17. Dirección de arte: estilizado ahora, realista después, con la visual separada
+
+- **Decisión:** el juego y el motor se desarrollan en **estilo estilizado** (low-poly, liviano). La versión realista de los personajes se trabaja después sin tocar la lógica ni la jugabilidad.
+- **La separación ya existe en la arquitectura:** el cerebro en Python maneja **estado** (edad, heridas, equipo) y nunca referencia mallas. Godot traduce ese estado a lo visual con `TuringardModel.apply_age` y `apply_variants`.
+- **Contrato visual por personaje.** Cada modelo declara `character` (la entidad del juego) y `look` (`stylized` o `realistic`). Todas las versiones de un personaje deben compartir:
+  - el plan corporal: mismo esqueleto estándar, mismas animaciones, mismos huesos para enganchar armas;
+  - los mismos identificadores de variantes y grupos (heridas, prótesis, accesorios);
+  - los morphs de edad (`age_mature`, `age_old`) y el formato de metadatos.
+
+  Un test lo verifica. El héroe ya tiene ambas versiones: `hero` (estilizado) y `hero_real` / `hero_hd` (realista).
+- **Reglas para que el cambio de versión no toque la jugabilidad:**
+  - colisiones, cajas de impacto, alturas de cámara y puntos de enganche salen del **esqueleto estándar** (articulaciones del plan corporal), no de la malla;
+  - el cliente elige la versión con una opción de configuración y carga el modelo por personaje y versión;
+  - el equipo del catálogo tiene un id de jugabilidad y una representación visual por versión.
+- **Riesgos a vigilar:**
+  - las proporciones distintas entre versiones (el estilizado tiene la cabeza grande) pueden hacer que la jugabilidad dependa de medidas de la malla; por eso todo se mide sobre el esqueleto;
+  - los escenarios y la iluminación también tendrán su versión realista, con su propio presupuesto de rendimiento.
+
 ## Pendientes
 
 - Detalle de los mensajes del protocolo (lista completa de eventos, solicitudes, comandos y sus campos).
 - PoC de combate: validar el intercambio de eventos entre Godot y Python y el combate abstracto en modo headless.
 - PoC de ríos continuos entre regiones.
 - Assets paramétricos, después de la PoC (hecha, ver `docs/poc-assets-parametricos.md`): poses por objetivos, más animaciones, esqueletos alado y serpentino, galería en GitHub Pages.
-- Dirección de arte: estilizado o semirrealista. El personaje con aspecto final (`docs/poc-personaje-final.md`) sirve de referencia. Almacén S3 para assets grandes.
+- Almacén S3 para assets grandes (decidido el esquema de claves, ver sección 16).
+- Versión realista de los personajes, después del desarrollo en estilizado (sección 17).
 - Modelo de datos del canon, la crónica jerárquica, la memoria por NPC y el diario (SQLite).
 - Clasificador de preguntas para revelar fragmentos ocultos.
 - Validación de acciones de la IA contra fichas y catálogo.

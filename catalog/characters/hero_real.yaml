@@ -3,6 +3,8 @@
 # The body comes from assets/bases/human_male.npz: its faces are painted with clothing
 # materials by region and pushed outward; extra garments and props are regular parts.
 id: hero_real
+character: hero
+look: realistic
 body_plan: humanoid
 seed: 7
 
