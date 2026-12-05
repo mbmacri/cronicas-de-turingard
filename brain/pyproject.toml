@@ -18,6 +18,12 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+# Optional, heavy (~1 GB): Blender as a Python module, only to (re)generate assets.
+#   uv sync --group assets
+assets = [
+    "bpy==5.3.0; python_version == '3.13'",
+    "pillow>=11",
+]
 
 [build-system]
 requires = ["hatchling"]

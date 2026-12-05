@@ -3,3 +3,20 @@
 Game data in YAML, validated with Pydantic when loaded: biomes, structures, bestiary, factions, trades, and character and creature definitions.
 
 Identifiers are English keys (for example `biome.pine_forest`). Player-visible names and descriptions live in `../locales/`.
+
+## Parametric models (asset generator)
+
+- `rigs/<body_plan>.yaml`: standard skeleton per body plan (humanoid, quadruped).
+- `animations/<body_plan>.yaml`: animations shared by every model of that body plan.
+- `characters/*.yaml`, `creatures/*.yaml`: parts, materials, age morphs, variants and
+  equipment sockets (`sockets`: bone + rest-pose position/rotation) of each model.
+- `items/*.yaml`: equippable items (weapons, shields), one file per look. Authored with the
+  grip at the origin, +Z forward and +Y up, on the virtual bone `item`; `item` is the
+  gameplay id shared by every look and `slots` lists the sockets the item fits.
+- `bases/<id>.yaml`: recipes for realistic base meshes extracted from MakeHuman/MPFB into
+  `assets/bases/` (see `docs/poc-base-mpfb.md`).
+
+The generator (`brain/src/turingard/tools/assets/`) turns them into `assets/models/*.glb`.
+See `docs/poc-assets-parametricos.md`.
+- `textures.yaml`: CC0 texture sets (ambientCG, MakeHuman, procedural); `fetch-textures` prepares
+  them into the content store listed in `assets/manifest.json`.

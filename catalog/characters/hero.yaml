@@ -1,0 +1,319 @@
+# The hero: a human adventurer who ages and collects wounds (docs/dinamica-del-juego.md,
+# sections 8-10). One .glb with age morph targets and nodes toggled by variants.
+#
+# Part kinds (see brain/src/turingard/tools/assets/schema.py):
+#   loft:      rings swept along a bone path. Ring = [t, r1, r2] or [t, r1, r2, o1, o2];
+#              t in bone units along `path` (0 = first bone head, 1 = next joint...).
+#              r1/o1 run along X (along Y if the path runs along X); r2/o2 point front (+Z).
+#   ellipsoid: center, radii, optional rot (Euler degrees) and latitude range.
+#   box:       center, size, rot; `taper` scales the top (+Y) face.
+# `mirror: true` also builds the right-side copy of a left-side part (_l -> _r).
+id: hero
+character: hero
+look: stylized
+body_plan: humanoid
+seed: 7
+
+materials:
+  skin:    {color: "#e2b48e"}
+  hair:    {color: "#4a2f1f"}
+  eye:     {color: "#f2eee6", roughness: 0.4}
+  pupil:   {color: "#2a1d18", roughness: 0.3}
+  mouth:   {color: "#8a463c"}
+  tunic:   {color: "#4f7040"}
+  trim:    {color: "#c9a640", roughness: 0.6}
+  leather: {color: "#5a3a22"}
+  pants:   {color: "#5b4a3a"}
+  boots:   {color: "#33251a"}
+  gold:    {color: "#d4b04a", metallic: 0.8, roughness: 0.4}
+  steel:   {color: "#c3c9d1", metallic: 0.9, roughness: 0.3}
+  iron:    {color: "#6d737a", metallic: 0.85, roughness: 0.45}
+  wood:    {color: "#8a6a43"}
+  bandage: {color: "#ddd3bd"}
+  scar:    {color: "#a5574c"}
+  patch:   {color: "#1e1a17", roughness: 0.6}
+
+sockets:
+  # Attachment points: items carry their grip at the origin (+Z forward, +Y up).
+  grip_r:   {bone: hand_r, position: [-0.755, 1.43, 0.0]}
+  grip_l:   {bone: hand_l, position: [0.752, 1.43, 0.0]}
+  shield_l: {bone: forearm_l, position: [0.58, 1.495, 0.0], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.45, -0.15], rotation: [90, 30, 0]}
+
+parts:
+  # ---------------------------------------------------------------- head
+  - id: head
+    kind: loft
+    node: body
+    material: skin
+    path: [head]
+    cap_start: flat
+    rings:
+      - [0.00, 0.066, 0.072, 0, 0.000]
+      - [0.10, 0.090, 0.100, 0, 0.022]
+      - [0.30, 0.106, 0.117, 0, 0.016]
+      - [0.55, 0.112, 0.122, 0, 0.006]
+      - [0.80, 0.106, 0.116, 0, 0.000]
+      - [0.95, 0.080, 0.090, 0, -0.005]
+  - {id: nose, kind: box, node: body, material: skin, bone: head,
+     center: [0, 1.705, 0.124], size: [0.034, 0.052, 0.036], taper: [0.5, 0.4], rot: [-12, 0, 0]}
+  - {id: mouth, kind: box, node: body, material: mouth, bone: head,
+     center: [0, 1.655, 0.117], size: [0.038, 0.008, 0.012]}
+  - {id: ear_l, kind: ellipsoid, node: body, material: skin, bone: head, mirror: true,
+     center: [0.11, 1.72, -0.005], radii: [0.02, 0.036, 0.026], segments: 6, rings: 4}
+  - {id: brow_l, kind: box, node: body, material: hair, bone: head, mirror: true,
+     center: [0.048, 1.766, 0.113], size: [0.046, 0.013, 0.014], rot: [0, 18, -6]}
+  - {id: eye_white_l, kind: ellipsoid, node: eye_l, material: eye, bone: head, mirror: true,
+     center: [0.046, 1.736, 0.111], radii: [0.026, 0.020, 0.011], segments: 8, rings: 4}
+  - {id: pupil_l, kind: ellipsoid, node: eye_l, material: pupil, bone: head, mirror: true,
+     center: [0.045, 1.735, 0.119], radii: [0.012, 0.014, 0.007], segments: 6, rings: 3}
+  - id: hair
+    kind: ellipsoid
+    node: body
+    material: hair
+    bone: head
+    center: [0, 1.765, -0.01]
+    radii: [0.128, 0.155, 0.138]
+    rot: [-18, 0, 0]
+    lat: [-12, 90]
+    segments: 10
+    rings: 4
+    jitter: 0.05
+  - id: beard
+    kind: ellipsoid
+    node: body
+    material: hair
+    bone: head
+    center: [0, 1.66, 0.034]
+    radii: [0.092, 0.045, 0.084]
+    lat: [-90, 15]
+    segments: 10
+    rings: 4
+    jitter: 0.06
+
+  # ---------------------------------------------------------------- body
+  - id: neck
+    kind: loft
+    node: body
+    material: skin
+    path: [neck, head]
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.0, 0.060, 0.060]
+      - [1.2, 0.055, 0.057]
+  - id: torso
+    kind: loft
+    node: body
+    material: tunic
+    path: [hips, spine, chest, neck]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [-0.75, 0.200, 0.158]
+      - [-0.30, 0.176, 0.132]
+      - [0.30, 0.155, 0.112]
+      - [1.00, 0.150, 0.106]
+      - [1.60, 0.165, 0.115]
+      - [2.30, 0.185, 0.122, 0, 0.010]
+      - [2.75, 0.190, 0.112]
+      - [3.00, 0.150, 0.095]
+      - [3.25, 0.075, 0.068]
+  - id: hem
+    kind: loft
+    node: body
+    material: trim
+    path: [hips]
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-0.78, 0.204, 0.162]
+      - [-0.66, 0.199, 0.157]
+  - id: collar
+    kind: loft
+    node: body
+    material: trim
+    path: [chest, neck]
+    cap_start: none
+    cap_end: none
+    rings:
+      - [1.05, 0.120, 0.090]
+      - [1.25, 0.080, 0.072]
+  - id: belt
+    kind: loft
+    node: body
+    material: leather
+    path: [hips]
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.15, 0.166, 0.122]
+      - [0.55, 0.161, 0.117]
+  - {id: buckle, kind: box, node: body, material: gold, bone: hips,
+     center: [0, 1.0, 0.118], size: [0.052, 0.042, 0.016]}
+
+  # ---------------------------------------------------------------- arms
+  - id: upperarm_l
+    kind: loft
+    node: body
+    material: tunic
+    mirror: true
+    path: [shoulder_l, upperarm_l, forearm_l]
+    cap_end: flat
+    rings:
+      - [0.55, 0.072, 0.072]
+      - [1.00, 0.066, 0.066]
+      - [1.50, 0.056, 0.056]
+      - [1.95, 0.048, 0.048]
+      - [2.08, 0.052, 0.052]
+  - id: forearm_l
+    kind: loft
+    node: arm_lower_l
+    material: skin
+    mirror: true
+    path: [upperarm_l, forearm_l, hand_l]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [1.00, 0.046, 0.046]
+      - [1.40, 0.043, 0.041]
+      - [1.96, 0.033, 0.031]
+  - id: bracer_l
+    kind: loft
+    node: arm_lower_l
+    material: leather
+    mirror: true
+    path: [upperarm_l, forearm_l, hand_l]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [1.45, 0.048, 0.046]
+      - [1.92, 0.040, 0.038]
+  - {id: hand_l, kind: box, node: arm_hand_l, material: skin, bone: hand_l, mirror: true,
+     center: [0.752, 1.43, 0.0], size: [0.10, 0.038, 0.078]}
+  - {id: thumb_l, kind: box, node: arm_hand_l, material: skin, bone: hand_l, mirror: true,
+     center: [0.728, 1.432, 0.046], size: [0.05, 0.028, 0.024], rot: [0, -30, 0]}
+
+  # ---------------------------------------------------------------- legs
+  - id: thigh_l
+    kind: loft
+    node: body
+    material: pants
+    mirror: true
+    path: [thigh_l, shin_l]
+    cap_end: flat
+    rings:
+      - [0.10, 0.070, 0.075]
+      - [0.30, 0.078, 0.083]
+      - [0.70, 0.066, 0.070]
+      - [1.00, 0.056, 0.060]
+      - [1.06, 0.058, 0.062]
+  - id: boot_l
+    kind: loft
+    node: leg_lower_l
+    material: boots
+    mirror: true
+    path: [thigh_l, shin_l, foot_l]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.94, 0.066, 0.070]
+      - [1.06, 0.064, 0.068]
+      - [1.16, 0.054, 0.058]
+      - [1.50, 0.051, 0.056]
+      - [1.85, 0.043, 0.047]
+      - [2.00, 0.044, 0.052]
+  - {id: foot_l, kind: box, node: leg_lower_l, material: boots, bone: foot_l, mirror: true,
+     center: [0.10, 0.04, 0.045], size: [0.088, 0.08, 0.23], taper: [0.92, 0.7]}
+
+  # ---------------------------------------------------------------- wounds & prostheses
+  - {id: scar_face, kind: box, node: scar_face, material: scar, bone: head,
+     center: [-0.076, 1.69, 0.093], size: [0.012, 0.08, 0.012], rot: [0, -40, 28]}
+  - {id: eye_patch, kind: ellipsoid, node: eye_patch, material: patch, bone: head,
+     center: [0.047, 1.737, 0.117], radii: [0.036, 0.031, 0.013], segments: 8, rings: 4}
+  - id: patch_strap
+    kind: loft
+    node: eye_patch
+    material: patch
+    path: [head]
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.585, 0.1165, 0.1265, 0, 0.007]
+      - [0.615, 0.1160, 0.1260, 0, 0.007]
+  - id: stump_l
+    kind: loft
+    node: stump_l
+    material: bandage
+    path: [upperarm_l, forearm_l]
+    cap_start: flat
+    rings:
+      - [1.00, 0.048, 0.048]
+      - [1.22, 0.044, 0.044]
+      - [1.30, 0.036, 0.036]
+  - id: iron_cuff_l
+    kind: loft
+    node: iron_hand_l
+    material: iron
+    path: [forearm_l, hand_l]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.80, 0.042, 0.040]
+      - [1.04, 0.040, 0.038]
+  - {id: iron_palm_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.75, 1.43, 0.0], size: [0.085, 0.042, 0.08]}
+  - {id: iron_fingers_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.81, 1.426, 0.0], size: [0.05, 0.03, 0.074], taper: [1.0, 0.9]}
+  - {id: iron_thumb_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.728, 1.432, 0.048], size: [0.05, 0.028, 0.024], rot: [0, -30, 0]}
+  - {id: iron_rivet_l, kind: ellipsoid, node: iron_hand_l, material: gold, bone: hand_l,
+     center: [0.75, 1.452, 0.0], radii: [0.012, 0.006, 0.012], segments: 6, rings: 2}
+  - id: peg_strap_r
+    kind: loft
+    node: peg_leg_r
+    material: leather
+    path: [thigh_r, shin_r]
+    cap_start: flat
+    rings:
+      - [0.92, 0.062, 0.066]
+      - [1.10, 0.060, 0.064]
+      - [1.16, 0.050, 0.050]
+  - id: peg_r
+    kind: loft
+    node: peg_leg_r
+    material: wood
+    path: [shin_r]
+    sides: 6
+    cap_end: flat
+    rings:
+      - [0.15, 0.040, 0.040]
+      - [0.30, 0.028, 0.028]
+      - [1.00, 0.022, 0.022]
+      - [1.18, 0.019, 0.019]
+
+
+age:
+  mature:
+    - {op: inflate, parts: [torso, belt, buckle], center: [0, 1.06, 0.05], radius: 0.2,
+       amount: 0.022, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: scale, parts: [beard], factor: [1.06, 1.6, 1.1], pivot: [0, 1.69, 0.03]}
+  old:
+    - {op: inflate, parts: [torso, belt, buckle], center: [0, 1.02, 0.05], radius: 0.2,
+       amount: 0.03, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: radial, parts: ["upperarm_*", "forearm_*", "thigh_*", "bracer_*"], factor: 0.86}
+    - {op: scale, parts: [beard], factor: [1.15, 3.2, 1.25], pivot: [0, 1.69, 0.03]}
+    - {op: scale, parts: [nose], factor: [1.15, 1.12, 1.25], pivot: [0, 1.705, 0.112]}
+    - {op: scale, parts: ["ear_*"], factor: [1.0, 1.2, 1.15], pivot: [0, 1.72, -0.005]}
+    - {op: bend, pivot: [0, 1.12, 0], angle: 9, y_start: 1.12, y_full: 1.5}
+
+  tints:
+    hair: {young: "#4a2f1f", mature: "#76665a", old: "#dcd9d2"}
+    skin: {young: "#e2b48e", mature: "#d9aa86", old: "#d2a88c"}
+
+variants:
+  - {id: scar_face, show: [scar_face]}
+  - {id: eye_lost, show: [eye_patch], hide: [eye_l]}
+  - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
+  - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
+  - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}

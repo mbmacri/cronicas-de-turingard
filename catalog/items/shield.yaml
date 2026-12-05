@@ -1,0 +1,36 @@
+# Round shield, stylized look. Origin = the arm strap behind the boss; the face points +Z.
+id: shield
+item: shield
+look: stylized
+slots: [shield_l]
+materials:
+  paint: {color: "#7a2a20"}
+  iron:  {color: "#6d737a", metallic: 0.85, roughness: 0.45}
+  wood:  {color: "#8a6a43"}
+parts:
+  - id: board
+    kind: loft
+    node: shield
+    material: paint
+    path: [item]
+    sides: 12
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.025, 0.30, 0.30]
+      - [0.045, 0.30, 0.30]
+  - id: rim
+    kind: loft
+    node: shield
+    material: iron
+    path: [item]
+    sides: 12
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.022, 0.308, 0.308]
+      - [0.048, 0.308, 0.308]
+  - {id: boss, kind: ellipsoid, node: shield, material: iron, bone: item,
+     center: [0, 0, 0.045], radii: [0.075, 0.075, 0.05], lat: [0, 90], rot: [90, 0, 0], segments: 10, rings: 3}
+  - {id: strap, kind: box, node: shield, material: wood, bone: item,
+     center: [0, 0, 0.015], size: [0.04, 0.2, 0.02]}

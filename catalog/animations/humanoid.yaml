@@ -1,0 +1,82 @@
+# Animations shared by every humanoid (rig: catalog/rigs/humanoid.yaml).
+#
+# Keys: [time_s, x, y, z]. `rot` = Euler degrees about the model axes (X left, Y up,
+# Z front), applied Z first, then Y, then X, relative to the parent's current pose.
+# `pos` = offset in meters from the rest position. Keys are smoothed with a Catmull-Rom
+# spline; looping animations wrap around. `base` adds a static pose to every frame.
+#
+# Handy signs (rest pose is a T-pose):
+#   limb pointing down, swing forward: negative X.  Knee bend: positive X on shin.
+#   lower arm from T-pose: upperarm_l Z negative, upperarm_r Z positive.
+#   bend elbow forward: forearm_l Y negative, forearm_r Y positive.
+#   lean forward: positive X on spine/chest. Turn right shoulder back: negative Y.
+body_plan: humanoid
+fps: 30
+
+poses:
+  relaxed:
+    upperarm_l: [0, 0, -79]
+    upperarm_r: [0, 0, 77]
+    forearm_l: [0, -16, 0]
+    forearm_r: [0, 35, 0]
+    hand_r: [0, -55, 0]
+
+animations:
+  - id: idle
+    duration: 2.4
+    loop: true
+    base: relaxed
+    tracks:
+      hips:       {pos: [[0, 0, 0, 0], [1.2, 0, -0.006, 0], [2.4, 0, 0, 0]]}
+      spine:      {rot: [[0, 0, 0, 0], [1.2, -1.5, 0, 0], [2.4, 0, 0, 0]]}
+      chest:      {rot: [[0, 0, 0, 0], [1.2, -2.5, 1, 0], [2.4, 0, 0, 0]]}
+      neck:       {rot: [[0, 0, 0, 0], [1.2, 2, 0, 0], [2.4, 0, 0, 0]]}
+      head:       {rot: [[0, 0, -4, 0], [1.2, 1, 5, 1], [2.4, 0, -4, 0]]}
+      shoulder_l: {rot: [[0, 0, 0, 0], [1.2, 0, 0, 2], [2.4, 0, 0, 0]]}
+      shoulder_r: {rot: [[0, 0, 0, 0], [1.2, 0, 0, -2], [2.4, 0, 0, 0]]}
+      upperarm_l: {rot: [[0, 0, 0, 0], [1.2, -2, 0, 2], [2.4, 0, 0, 0]]}
+      upperarm_r: {rot: [[0, 0, 0, 0], [1.2, -2, 0, -2], [2.4, 0, 0, 0]]}
+
+  - id: walk
+    duration: 1.0
+    loop: true
+    base: relaxed
+    tracks:
+      hips:
+        pos: [[0, 0, -0.025, 0], [0.25, 0, 0.012, 0], [0.5, 0, -0.025, 0], [0.75, 0, 0.012, 0]]
+        rot: [[0, 0, 6, 0], [0.5, 0, -6, 0]]
+      spine:   {rot: [[0, 3, -3, 0], [0.5, 3, 3, 0]]}
+      chest:   {rot: [[0, 2, -5, 0], [0.5, 2, 5, 0]]}
+      head:    {rot: [[0, -3, 2, 0], [0.5, -3, -2, 0]]}
+      thigh_l: {rot: [[0, -26, 0, 0], [0.5, 22, 0, 0]]}
+      shin_l:  {rot: [[0, 4, 0, 0], [0.2, 14, 0, 0], [0.5, 28, 0, 0], [0.7, 58, 0, 0], [0.9, 20, 0, 0]]}
+      foot_l:  {rot: [[0, -12, 0, 0], [0.25, 0, 0, 0], [0.5, 22, 0, 0], [0.7, 5, 0, 0]]}
+      thigh_r: {rot: [[0, 22, 0, 0], [0.5, -26, 0, 0]]}
+      shin_r:  {rot: [[0, 28, 0, 0], [0.2, 58, 0, 0], [0.4, 20, 0, 0], [0.5, 4, 0, 0], [0.7, 14, 0, 0]]}
+      foot_r:  {rot: [[0, 22, 0, 0], [0.2, 5, 0, 0], [0.5, -12, 0, 0], [0.75, 0, 0, 0]]}
+      upperarm_l: {rot: [[0, 22, 0, 0], [0.5, -22, 0, 0]]}
+      forearm_l:  {rot: [[0, 0, 0, 0], [0.5, 0, -18, 0]]}
+      upperarm_r: {rot: [[0, -12, 0, 0], [0.5, 10, 0, 0]]}
+
+  # Overhead diagonal sword cut: wind up over the right shoulder, cut forward-down to the
+  # left, recover. Absolute values (no base pose); arm keys solved for target directions.
+  - id: attack
+    duration: 1.1
+    loop: false
+    tracks:
+      hips:
+        pos: [[0, 0, 0, 0], [0.3, 0, -0.02, -0.03], [0.55, 0, -0.06, 0.08], [0.8, 0, -0.05, 0.07], [1.1, 0, 0, 0]]
+      spine:   {rot: [[0, 0, 0, 0], [0.3, -2, -10, 0], [0.45, 2, 0, 0], [0.55, 6, 10, 0], [0.8, 4, 8, 0], [1.1, 0, 0, 0]]}
+      chest:   {rot: [[0, 0, 0, 0], [0.3, -4, -25, 0], [0.45, 4, 0, 0], [0.55, 10, 25, 0], [0.8, 6, 20, 0], [1.1, 0, 0, 0]]}
+      head:    {rot: [[0, 0, 0, 0], [0.3, 4, 26, 0], [0.45, -2, 0, 0], [0.55, -10, -24, 0], [0.8, -6, -20, 0], [1.1, 0, 0, 0]]}
+      thigh_l: {rot: [[0, 0, 0, 0], [0.3, -10, 0, 0], [0.55, -38, 0, 0], [0.8, -32, 0, 0], [1.1, 0, 0, 0]]}
+      shin_l:  {rot: [[0, 0, 0, 0], [0.3, 8, 0, 0], [0.55, 34, 0, 0], [0.8, 30, 0, 0], [1.1, 0, 0, 0]]}
+      foot_l:  {rot: [[0, 0, 0, 0], [0.55, 6, 0, 0], [1.1, 0, 0, 0]]}
+      thigh_r: {rot: [[0, 0, 0, 0], [0.3, 4, 0, 0], [0.55, 16, 0, 0], [0.8, 14, 0, 0], [1.1, 0, 0, 0]]}
+      shin_r:  {rot: [[0, 0, 0, 0], [0.55, 22, 0, 0], [0.8, 20, 0, 0], [1.1, 0, 0, 0]]}
+      foot_r:  {rot: [[0, 0, 0, 0], [0.55, -8, 0, 0], [1.1, 0, 0, 0]]}
+      upperarm_l: {rot: [[0, 0, 0, -79], [0.3, -20, 0, -62], [0.55, 20, 0, -70], [1.1, 0, 0, -79]]}
+      forearm_l:  {rot: [[0, 0, -16, 0], [0.3, 0, -45, 0], [0.55, 0, -20, 0], [1.1, 0, -16, 0]]}
+      upperarm_r: {rot: [[0, 0, 0, 77], [0.15, -50, 0, 40], [0.3, -90, 0, -10], [0.45, -30, 70, 0], [0.55, 10, 70, 10], [0.8, 5, 60, 20], [1.1, 0, 0, 77]]}
+      forearm_r:  {rot: [[0, 0, 35, 0], [0.15, 0, 70, 0], [0.3, 0, 80, 0], [0.45, 0, 20, 0], [0.55, 0, 10, 0], [0.8, 0, 20, 0], [1.1, 0, 35, 0]]}
+      hand_r:     {rot: [[0, 0, -55, 0], [0.15, -50, -50, 0], [0.3, -80, -50, 0], [0.45, 0, -80, 0], [0.55, 0, -70, 0], [0.8, 0, -65, 0], [1.1, 0, -55, 0]]}
