@@ -1,0 +1,48 @@
+# Parameters of the NPC dialogue PoC (T82; docs/poc-conversacional.md).
+# The page engine applies them; the LLM never sees or decides any of these values.
+
+world_seed: 20261205
+
+# Fragment classifier (dinamica 15): minimum confidence to enable a fragment.
+classifier:
+  confidence_threshold: 0.7
+  context_turns: 2            # recent turns the classifier sees, to resolve "it", "lo", "eso"
+
+# Rumours (dinamica 15, "Rumores falsos"): chance that a rumour is false, rolled once per
+# fragment with turingard.core.rng (world_seed, "rumor_falsehood", fragment id).
+rumor_false_probability: 0.35
+
+# Model tier per NPC tier (arquitectura 7, "modelo por tarea").
+model_tiers:
+  classifier: quick
+  summary: quick
+  judge: quick
+  npc:
+    background: quick
+    functional: default
+    narrative: complex
+
+# Conversation memory: last N turns verbatim, older ones folded into a summary.
+memory:
+  recent_turns: 6
+  summarize_every: 4          # turns that leave the verbatim window before a new summary
+
+# Engine validation.
+validation:
+  max_retries: 1              # one retry with a corrective note, then the fallback line
+  max_say_chars: 700
+
+# Attitude toward the hero, from -3 (hostile) to 3 (admiring). The LLM only suggests -1/0/+1.
+attitude:
+  min: -3
+  max: 3
+  max_step_per_turn: 1
+
+# Dialogue register (arquitectura 15): formal address in third person when the hero outranks
+# the NPC by at least this many points on the 0-10 scale (humanario 2).
+register:
+  formal_rank_gap: 2
+
+hero:
+  default_rank: 4
+  purse: 100                  # sueldos, to try purchases

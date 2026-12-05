@@ -1,0 +1,18 @@
+# Baron / baroness (humanario 3.1). Lord of a castle; signature: surcoat with the house arms.
+id: npc_profile.baron
+group: nobility
+social_rank: 7
+rank_jitter: 0
+locations: [structure.castle]
+default_tier: narrative
+gender_weights: {male: 0.75, female: 0.25}
+age_range: [25, 70]
+wealth: {min: 6, max: 8}
+actions: [grant.quest, grant.reward, grant.permission, judge]
+knowledge_topics: [topic.politics, topic.region_lords, topic.local_threats]
+companion_eligible: false
+outfit_sets: [outfit.noble_court]
+signature: [garment.surcoat]
+heraldry: house
+marks: {}
+narrative_tags: [lord]

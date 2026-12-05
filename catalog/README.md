@@ -26,3 +26,12 @@ See `docs/poc-assets-parametricos.md`.
 - `npc_assets/<look>.yaml`: how each art direction draws every wardrobe id (shared NPC body,
   shell garments, skirts, rigid parts, hair, sockets). Both looks must define the same ids.
   See `docs/poc-multitud-pnj.md`.
+
+## Dialogue PoC (T82)
+
+- `dialogue_poc/`: hand-written scenario of the NPC dialogue PoC: `scenario.yaml` (arc, canon,
+  items, quests, text guards), `npcs/*.yaml` (NPC sheets, dinamica 14), `fragments.yaml` (hidden
+  fragments with leak signals, dinamica 15), `prompts.yaml` (prompt templates, in English) and
+  `eval_cases.yaml` (evaluation set). Parameters in `../config/dialogue_poc.yaml`, interface
+  texts in `../locales/es_419/dialogue_poc.po`. `python -m turingard.tools.dialogue_poc build`
+  validates them and writes the playable page. See `docs/poc-conversacional.md`.

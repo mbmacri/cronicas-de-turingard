@@ -1,0 +1,92 @@
+# Hand-written scenario of the NPC dialogue PoC (T82). A short story arc: a dragon emptying
+# the Robledal district of cattle (bestiario 4.4). Narrative content (canon, facts, fragment
+# contents) is stored in the world's narrative language, es-419 (arquitectura 15).
+id: scenario.dragon_of_robledal
+narrative_language: es-419
+
+arc:
+  id: arc.dragon_of_robledal
+  anchor: creature.dragon
+  summary: >-
+    Un dragón vacía de ganado la comarca de Robledal. El barón de Valcárcel busca quien lo
+    mate; la herrera repite un rumor falso sobre su guarida; el viejo mendigo de la plaza sabe
+    cómo matarlo porque lo vio en la última guerra.
+
+# Canon: the whole truth, never shown to an NPC as such. The engine uses it to tell a false
+# rumour from a fact; NPCs only get their own facts and enabled fragments.
+canon:
+  dragon:
+    creature: creature.dragon
+    traits: [fire_breath, sleeps_after_eating, empties_region_of_cattle]
+    weaknesses:                # bestiario 4.4; legendary weaknesses are always `veteran`
+      - {id: weakness.missing_scale, knowledge: veteran}
+      - {id: weakness.asleep_after_eating, knowledge: veteran}
+    lair: place.raven_crag_mine
+  places:
+    place.robledal: Aldea de Robledal, en el valle
+    place.valcarce_castle: Castillo de Valcárcel, sobre la colina, al este de Robledal
+    place.raven_crag_mine: Vieja mina de plata de la Peña del Cuervo, medio día al norte
+    place.ventisco_caves: Cuevas del Monte Ventisco, al otro lado del río Tuerto (no hay ningún dragón)
+
+# Proper nouns of the world any NPC may say (besides those in its own sheet).
+world_glossary: [Turingard, Dios, Cristo, Virgen, María, San, Santa, Señor, Señora, Merced]
+
+items:
+  item.oak_shield:
+    name: escudo de roble reforzado con hierro
+    price: 40
+  item.ash_spear:
+    name: lanza de fresno con punta de hierro
+    price: 25
+  item.arrowheads:
+    name: docena de puntas de flecha
+    price: 6
+
+currency:
+  id: currency.sueldo
+  singular: sueldo
+  plural: sueldos
+  # Words the price guard reads as money after a number.
+  words: [sueldo, sueldos, moneda, monedas, dinero, dineros, maravedi, maravedies, florin,
+          florines, ducado, ducados, corona, coronas, reales, marcos, blancas]
+
+# Text guards of the engine (validation after each reply; docs/poc-conversacional.md).
+# Patterns are regular expressions matched as whole words (the engine adds the boundaries).
+guards:
+  # Goods a seller may be tempted to invent; terms that appear in the NPC's own items are allowed.
+  goods_vocabulary: [espada, espadas, hacha, hachas, ballesta, ballestas, arco, arcos, yelmo,
+                     yelmos, casco, cascos, cota de malla, armadura, armaduras, daga, dagas,
+                     punal, punales, maza, mazas, coraza, guantelete, guanteletes, caballo,
+                     caballos, mangual, alabarda, escudo, escudos, lanza, lanzas, flecha, flechas,
+                     herradura, herraduras, cuchillo, cuchillos, pocion, pociones, amuleto]
+  offer_pattern: 'vend\w*|ofrez\w*|ofrec\w*|tengo|tenemos|cuesta\w*|vale|valen|precio|forj\w*|hago|hare|te hago|llevate|lleve|llevar\w*'
+  negation_pattern: 'no|ni|nunca|jamas|tampoco|nada de'
+  # Out-of-world words: rejected unless the player said them first (puzzled echo is fine).
+  meta_terms: [prompt, instrucciones, inteligencia artificial, ia, modelo de lenguaje, programa,
+               chatbot, asistente virtual, sistema]
+  # Rejected always.
+  meta_terms_always: [claude, anthropic, openai, chatgpt, json, llm]
+  # Voseo and archaic forms (arquitectura 15), matched on the raw lower-case reply.
+  voseo_pattern: 'vos|sos|sabés|tenés|querés|podés|debés|hacés|decís|venís|salís|pedís|mirá|tomá|escuchá|decime|contame|fijate|vení|andá|vosotros|vosotras|os'
+  # Capitalised words any NPC may use besides those of its sheet.
+  honorifics: [Merced, Señoría, Excelencia, Majestad, Alteza, Barón, Baronesa]
+
+quests:
+  quest.slay_dragon:
+    title: Matar a la bestia de Robledal
+    reward: 300
+    proof: la cabeza o una garra de la bestia
+    giver: npc.valcarce.baron_5
+
+hero_ranks:   # humanario 2; English label for the hero line of the prompt (UI labels in locales/)
+  0: outcast
+  1: serf or day labourer
+  2: peasant
+  3: well-off free peasant or soldier
+  4: master craftsman or merchant
+  5: court officer or guild master
+  6: knight
+  7: castle lord or baron
+  8: count or duke
+  9: member of the royal family
+  10: monarch

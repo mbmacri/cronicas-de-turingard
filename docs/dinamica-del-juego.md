@@ -187,6 +187,23 @@ Aventura medieval de fantasía, para un solo jugador, en un mundo infinito gener
 - Un rumor falso debe ser **contradecible**: otros fragmentos verdaderos del mismo tema permiten detectarlo contrastando fuentes.
 - El canon guarda la verdad completa, para que la IA nunca confunda un rumor falso con un hecho del mundo.
 
+### Propuesta T82, pendiente de aprobación
+
+Surge de la PoC conversacional (`docs/poc-conversacional.md`). No cambia lo anterior: agrega a la ficha y al fragmento los campos que la PoC necesitó. **No es una decisión hasta que se apruebe.**
+
+- **Ficha del NPC (sección 14), campos nuevos:**
+  - descripción de apariencia generada desde la receta (humanario 5.6), que el LLM no puede contradecir;
+  - líneas de respaldo neutras en personaje, para cuando una respuesta falla dos veces la validación;
+  - derivaciones con condición: un NPC puede derivar a otro solo después de que se habilitó cierto fragmento (por ejemplo, el barón deriva al mendigo solo después de contar la pista);
+  - el trato según el rango y la actitud los calcula el motor; el LLM solo sugiere un cambio de −1, 0 o +1.
+- **Fragmento (esta sección), campos nuevos:**
+  - **señales:** entidades y palabras clave de su contenido. Si una respuesta de un NPC que no tiene el fragmento habilitado contiene una señal, el motor la rechaza;
+  - **texto para el diario;**
+  - **exentos:** NPC para los que el fragmento no es secreto (por ejemplo, el propio mendigo sabe que peleó en la guerra);
+  - **tipo:** hecho o pista del director. Las pistas se crean con una fuente concreta para que no entren en la tirada de falsedad;
+  - **variante falsa** de los rumores, escrita al crear el fragmento y usada si la tirada sale falsa.
+- **Clasificador:** recibe solo sujeto y aspecto de los fragmentos del NPC que aún no se habilitaron, nunca su contenido. Un fragmento habilitado sigue habilitado durante la conversación; falta decidir si también entre conversaciones con el mismo NPC.
+
 ## 16. Parámetros configurables
 
 - **Principio general:** todos los aspectos generales de comportamiento del juego se definen como **parámetros** (probabilidades, frecuencias, tasas, rangos) en un archivo de configuración, no en el código. Así las dinámicas se afinan tocando valores, sin reprogramar.
