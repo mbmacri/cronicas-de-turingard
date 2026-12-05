@@ -5,9 +5,109 @@
       "sha256": "ed887f5d4d97ebef121a7fe9905507c05022de923ec4313f9c2c253fc658d3dc",
       "bytes": 921408
     },
+    "bases/npc_human.npz": {
+      "sha256": "fc46c1da40cb5f463b89b084e1c8cda4a53c754dc96a3dadc8da8f551b3f7e78",
+      "bytes": 9361319
+    },
     "models/hero_hd.glb": {
       "sha256": "3984ec86d31787077700be50d4435c5d6c90b099bcec77f68354f006d5183417",
       "bytes": 3565012
+    },
+    "npc/realistic/beard_mask.png": {
+      "sha256": "aaa07741aa19c421983ee92b902b2a36022e9927436da25767ea9c67193837ef",
+      "bytes": 16495
+    },
+    "npc/realistic/body.glb": {
+      "sha256": "0fa445f739e90374b72f5eef460fe06f93977580ca6d6e43aa7de8ac546d13eb",
+      "bytes": 4501796
+    },
+    "npc/realistic/garment_coif.glb": {
+      "sha256": "27100c40175d05dc8447de463667f743f625e49bb1f0b8c1bb29f36fb36da747",
+      "bytes": 1016484
+    },
+    "npc/realistic/garment_habit.glb": {
+      "sha256": "01fa9dc6050851e1be3b1a3ac95ddd4eb6f0b835cc05fa6d2e021796966a79b5",
+      "bytes": 3910572
+    },
+    "npc/realistic/garment_hood.glb": {
+      "sha256": "af0ba603963390a876a84491a0f6b86bcbdcbcaa4b8d2b6269544eee27f2e9e9",
+      "bytes": 2154180
+    },
+    "npc/realistic/garment_hose.glb": {
+      "sha256": "a577ec540cbf747c1953dc4cdafc126779face6b31fcf68ca65e66b8b7938c62",
+      "bytes": 1391936
+    },
+    "npc/realistic/garment_kirtle.glb": {
+      "sha256": "affbe7c3e430e478218177a5bdce0479d442c7483095ac27be12d942e50493de",
+      "bytes": 3021260
+    },
+    "npc/realistic/garment_leather_apron.glb": {
+      "sha256": "d9cd44717d2143da78210635d6826fe916787b02c03c0f88fc685f45d6c9e247",
+      "bytes": 620532
+    },
+    "npc/realistic/garment_shirt.glb": {
+      "sha256": "8e7481122884d591663b127868c91bfe9e912eba0a11cecf3b1e9f3807e165c1",
+      "bytes": 3086588
+    },
+    "npc/realistic/garment_shoes.glb": {
+      "sha256": "5ba11bb9e48cd8c2378d60ac30707d505693dba0e94e84c725ead39a155b22f5",
+      "bytes": 2463668
+    },
+    "npc/realistic/garment_straw_hat.glb": {
+      "sha256": "63efa2d50882a00d5ca516868bba491c3c3622ccdc46f3f4a84de851512d2d52",
+      "bytes": 63308
+    },
+    "npc/realistic/garment_surcoat.glb": {
+      "sha256": "66c7762efb6809fee8cacea1f080fbb6f88dec4086e1cb33e94f2d494fc1a2f0",
+      "bytes": 1786952
+    },
+    "npc/realistic/garment_tunic.glb": {
+      "sha256": "95cabf1c6dc0d899d00f0ddaec737207878fb7045ed21ef5e48baae77c7ec3b2",
+      "bytes": 2362104
+    },
+    "npc/realistic/hair_bob.glb": {
+      "sha256": "2088035d906189d77a498c1a0cbf69256c5742a480d4d4109e0143596df2e4c0",
+      "bytes": 1565848
+    },
+    "npc/realistic/hair_bob_short.glb": {
+      "sha256": "5b1d280476f2026464198fd2b0c1d737332f17986aa87d95447f7d7293b2e157",
+      "bytes": 491660
+    },
+    "npc/realistic/hair_braid_long.glb": {
+      "sha256": "df203e1bda828dac883339b9d2392ba8a04f7d7711b653507d4aa7d768a52049",
+      "bytes": 1352648
+    },
+    "npc/realistic/hair_crop.glb": {
+      "sha256": "fa4b507d816cd0903897b29cb55adde24a7c31f060a1afc1fff506481a9bbf1a",
+      "bytes": 528788
+    },
+    "npc/realistic/hair_curly.glb": {
+      "sha256": "b9d540fcf18dffbf07b4dace8aa4f297279c1b70f921b399ab8b423a6d8b08e2",
+      "bytes": 311244
+    },
+    "npc/realistic/hair_long.glb": {
+      "sha256": "9c2574861558f8e96293d899bcd2307db20aa60f09e4dee956396c3cccd301d9",
+      "bytes": 965416
+    },
+    "npc/realistic/hair_ponytail.glb": {
+      "sha256": "48304cdd5e9cdb6769d55f0dfca9a8e092b956ec39c3ce0835201a51c372c8f7",
+      "bytes": 1131708
+    },
+    "npc/realistic/hair_short_messy.glb": {
+      "sha256": "db355192bb245b9576b430fc01ea79deb10f3a8f75caa03fb8a49da163f46720",
+      "bytes": 291352
+    },
+    "npc/realistic/hair_short_wavy.glb": {
+      "sha256": "fc5d879aaa1c2631a46a6a31d748a47ea2ed8be006e6c1beb92f6f9616e6033e",
+      "bytes": 873632
+    },
+    "npc/realistic/hair_tonsure.glb": {
+      "sha256": "5dec86b6eddc996ceedd2f5356e9cf8fb87048e1d4ec0479268403585d6d837e",
+      "bytes": 495668
+    },
+    "npc/realistic/index.json": {
+      "sha256": "a549bd0db4c4d937620bf08771d502c1dc01f1e23f2dac77f0538897b85629d1",
+      "bytes": 7376
     },
     "textures/beard/base_color.jpg": {
       "sha256": "5293bef86c1542e09c578cc2e1d1df53c0a5f1d77fc7b761d3ea821d3afb8b02",
@@ -81,6 +181,38 @@
       "sha256": "3cf146805293581e92334fcd94634175a029e56af4c1b362662ec8a7c3399af2",
       "bytes": 63231
     },
+    "textures/hair_bob01/base_color.png": {
+      "sha256": "148c22438a45482a866bbb83c4e2efec7b3eda02af48e77fa64439e131e4fe84",
+      "bytes": 172760
+    },
+    "textures/hair_bob02/base_color.png": {
+      "sha256": "44df4e7caa894ab19da3e9be6ebf90d384c2684aed1303ca25842e3c1d7e51fe",
+      "bytes": 115508
+    },
+    "textures/hair_braid01/base_color.png": {
+      "sha256": "9690e13762aa80e2c2a3f1295933a9e349f9e20fef537d440f6d46d82a48900d",
+      "bytes": 141529
+    },
+    "textures/hair_long01/base_color.png": {
+      "sha256": "b2c1844b57da3b7070858d348fea4eeeb589a4e848c02f6002edc10b2d81d013",
+      "bytes": 138801
+    },
+    "textures/hair_ponytail01/base_color.png": {
+      "sha256": "8e89f440e0c9ca71cdd206215b0eb71baea2c22e438ebb55f83648705082ce29",
+      "bytes": 196219
+    },
+    "textures/hair_short01/base_color.png": {
+      "sha256": "077552b3692d6d3d9bae6b46dc586bd3c81733c527245f26f482e281500f900f",
+      "bytes": 239743
+    },
+    "textures/hair_short03/base_color.png": {
+      "sha256": "29a6bfd5ee0b818202f1d48c3d5bdc1cfa51a765c96fd39f8d0763d2404ad732",
+      "bytes": 128283
+    },
+    "textures/hair_short04/base_color.png": {
+      "sha256": "807618e8e5be72f60b4a8b5b19c574b8563eece92bcb20d052b9f3b144e37fec",
+      "bytes": 190089
+    },
     "textures/leather/base_color.jpg": {
       "sha256": "d00aa9813eecfd56fa11486e87f345871b854779fdae485e5ade9703ab3b8902",
       "bytes": 48617
@@ -96,6 +228,18 @@
     "textures/leather/roughness.jpg": {
       "sha256": "0d65724a21329c48f0ec8b326a956ceb25fb7f515b4b13795d7b42a0e5071348",
       "bytes": 110839
+    },
+    "textures/skin_f_mature/base_color.jpg": {
+      "sha256": "57ae37119a626279ba1a64d45f7d9d295a1bd75f4758df83e691b51839fa8b7e",
+      "bytes": 110548
+    },
+    "textures/skin_f_old/base_color.jpg": {
+      "sha256": "48ad5d4a93e7c103e2f7f0fa1aac82e302ed679660fdd434c22a06727ba4ed33",
+      "bytes": 139396
+    },
+    "textures/skin_f_young/base_color.jpg": {
+      "sha256": "159c5db14214519e31f59e7c4c07784f6a88aa068fe2357f186f5cc60a252a79",
+      "bytes": 129063
     },
     "textures/skin_mature/base_color.jpg": {
       "sha256": "b751d4473a32e35907668a0e38cfe044adceaf7feccffd64d05bead037f6b3c1",

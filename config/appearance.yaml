@@ -1,0 +1,59 @@
+# NPC appearance parameters (humanario 5). The engine rolls them with seeded RNG.
+version: 1
+gender_override: null          # e.g. {male: 0.5, female: 0.5} to equalize every profile
+age:
+  # years -> continuous age value used by the age morphs (0 young, 0.5 mature, 1 old)
+  years_to_value: [[18, 0.0], [42, 0.5], [75, 1.0]]
+body:
+  weight: {mean: 0.5, sd: 0.16}
+  muscle: {mean: 0.45, sd: 0.15}
+  height: {mean: 0.5, sd: 0.17}
+  weight_per_wealth: 0.03       # added per wealth point above 5 (rich people eat better)
+  muscle_bias:                  # per profile id: physical work shows
+    npc_profile.blacksmith: 0.25
+    npc_profile.town_guard: 0.15
+    npc_profile.free_peasant: 0.1
+    npc_profile.monk: -0.1
+  old_age_muscle_loss: 0.15     # subtracted at age value 1
+face:
+  components: 12
+  sd: 0.45                      # per component, values clipped to [-1, 1]
+skin:
+  tone: {mean: 0.3, sd: 0.1}    # 0 pale .. 1 dark; regional palettes come later
+  marks:
+    freckles: 0.1
+    pox_scars: 0.06
+    sunburn_outdoor: 0.35       # profiles in rural/arms groups
+    scar: 0.08
+hair:
+  colors: {black: 0.17, dark_brown: 0.33, brown: 0.22, auburn: 0.08, red: 0.05, blond: 0.09, ash_blond: 0.06}
+  styles:
+    male: {hair.crop: 0.24, hair.short_messy: 0.22, hair.short_wavy: 0.2, hair.curly: 0.14, hair.bob_short: 0.12, hair.long: 0.08}
+    female: {hair.braid_long: 0.3, hair.ponytail: 0.2, hair.long: 0.2, hair.bob: 0.15, hair.bob_short: 0.1, hair.curly: 0.05}
+  grey: {start: 0.42, full: 1.0}  # age value where greying starts and is complete
+  baldness: {start: 0.4, max_probability: 0.55}  # men only, rises with age
+  facial_hair:
+    male: {none: 0.25, stubble: 0.25, moustache: 0.1, beard: 0.28, full_beard: 0.12}
+    clergy: {none: 0.85, stubble: 0.15}
+clothing:
+  # Color tiers allowed by rank or wealth (any one threshold is enough).
+  color_tiers:
+    plain: {min_rank: 0}
+    dull: {min_rank: 1}
+    vivid: {min_rank: 5, min_wealth: 5}
+    sumptuous: {min_rank: 7}
+  tier_preference: 1.6          # >1 favors the richest tier one can afford
+  material_spread: 2.0          # how far from the wealth target a material may be picked
+  # Wear by wealth: linear between the points, plus jitter.
+  wear_by_wealth: [[0, 0.85], [3, 0.55], [6, 0.3], [10, 0.08]]
+  wear_jitter: 0.12
+  patched_max_rank: 1           # ranks 0-1 wear mended and borrowed clothes
+  dirt_amount: [0.4, 0.9]
+family:
+  face_mutation_sd: 0.12        # per component, added to the inherited face
+  tone_mutation_sd: 0.02
+  hair_color_keep: 0.8
+  resemblance_margin: 0.25      # max RMS difference of face components to a relative
+  tone_margin: 0.08
+  age_gap_years: {parent: [20, 32], sibling: [-10, 10]}
+height_scale: [0.93, 1.07]      # skeleton scale for height 0 and 1

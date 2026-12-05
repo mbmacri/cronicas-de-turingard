@@ -1,0 +1,81 @@
+# Appearance vocabulary shared by every art direction (humanario 5.1-5.3): materials,
+# colors, garments by slot, hair, facial hair, accessories, marks and postures. Clients
+# draw each id their own way (catalog/npc_assets/<look>.yaml); the ids are the contract.
+# Visible names live in locales/.
+materials:
+  # quality 0-10 is matched against the NPC's wealth; min_rank enforces sumptuary rules.
+  linen:       {quality: 2, min_rank: 0}
+  wool_coarse: {quality: 1, min_rank: 0}
+  wool:        {quality: 4, min_rank: 2}
+  wool_fine:   {quality: 6, min_rank: 4, min_wealth: 5, fine: true}
+  leather:     {quality: 3, min_rank: 0}
+  straw:       {quality: 1, min_rank: 0}
+  silk:        {quality: 9, min_rank: 7, fine: true}
+  velvet:      {quality: 10, min_rank: 7, fine: true}
+colors:
+  # tier: plain (undyed), dull (vegetable dyes), vivid (madder, indigo), sumptuous
+  # (scarlet, purple). Which tiers each rank and wealth can wear lives in config/.
+  undyed:     {hex: "#d9cfb6", tier: plain}
+  oatmeal:    {hex: "#b9a988", tier: plain}
+  grey:       {hex: "#85827b", tier: plain}
+  straw:      {hex: "#d6b56a", tier: plain}
+  russet:     {hex: "#6e4b33", tier: dull}
+  ochre:      {hex: "#a9833a", tier: dull}
+  olive:      {hex: "#6b6c3e", tier: dull}
+  woad:       {hex: "#6c869c", tier: dull}
+  leather_brown: {hex: "#6a4428", tier: dull}
+  black:      {hex: "#2b2725", tier: vivid}
+  madder_red: {hex: "#973628", tier: vivid}
+  indigo:     {hex: "#2c4677", tier: vivid}
+  green:      {hex: "#3b6638", tier: vivid}
+  scarlet:    {hex: "#b11528", tier: sumptuous}
+  purple:     {hex: "#5b2a6f", tier: sumptuous}
+garments:
+  garment.shirt:   {slot: underwear, materials: [linen], colors: [undyed, oatmeal]}
+  garment.hose:    {slot: legs, materials: [wool_coarse, wool, wool_fine, silk]}
+  garment.shoes:   {slot: feet, materials: [leather], colors: [leather_brown, black]}
+  garment.tunic:   {slot: body, materials: [wool_coarse, wool, wool_fine, silk, velvet]}
+  garment.kirtle:  {slot: body, materials: [wool_coarse, wool, wool_fine, silk, velvet]}
+  garment.surcoat: {slot: body_outer, materials: [wool, wool_fine, silk, velvet], heraldic: true}
+  garment.habit:   {slot: body_outer, materials: [wool_coarse, wool], colors: [undyed, black, russet, grey]}
+  garment.leather_apron: {slot: body_outer, materials: [leather], colors: [leather_brown]}
+  garment.coif:    {slot: head, materials: [linen], colors: [undyed, oatmeal]}
+  garment.hood:    {slot: head, materials: [wool_coarse, wool, wool_fine]}
+  garment.straw_hat: {slot: head, materials: [straw], colors: [straw]}
+hair_styles:
+  # covers_crown: hidden under any headwear (no clipping); tonsure and bald show the scalp.
+  hair.bald:        {}
+  hair.tonsure:     {}
+  hair.crop:        {}
+  hair.short_messy: {}
+  hair.short_wavy:  {}
+  hair.curly:       {}
+  hair.bob:         {}
+  hair.bob_short:   {}
+  hair.long:        {}
+  hair.ponytail:    {}
+  hair.braid_long:  {}
+hair_colors:
+  black:      {hex: "#1d1611"}
+  dark_brown: {hex: "#3a291c"}
+  brown:      {hex: "#5f432e"}
+  auburn:     {hex: "#7b3b1f"}
+  red:        {hex: "#a3481f"}
+  blond:      {hex: "#b99657"}
+  ash_blond:  {hex: "#a29a85"}
+grey_hair: "#cfccc6"
+skin_tones: ["#efc8a8", "#dca47c", "#bd845a", "#8a5a3b", "#553828"]   # tone 0 .. 1
+facial_hair: [none, stubble, moustache, beard, full_beard]
+accessories:
+  accessory.smith_hammer: {socket: grip_r}
+  accessory.halberd:      {socket: pole_r}
+  accessory.staff:        {socket: pole_r}
+  accessory.cross:        {socket: chest}
+  accessory.pouch:        {socket: belt_r}
+dirt:
+  soot:  {hex: "#2a2622"}
+  mud:   {hex: "#5a4632"}
+  flour: {hex: "#e8e2d4"}
+  blood: {hex: "#5e1a14"}
+skin_marks: [freckles, pox_scars, sunburn, scar_cheek, scar_brow, soot, burns_hands]
+postures: [posture.upright, posture.sturdy, posture.stooped, posture.proud, posture.humble]

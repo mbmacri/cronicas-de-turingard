@@ -1,0 +1,17 @@
+# Blacksmith (humanario 3.7). Signature: sooty leather apron and smith's hammer.
+id: npc_profile.blacksmith
+group: crafts
+social_rank: 3
+rank_jitter: 1
+locations: [structure.village, structure.town, structure.castle]
+default_tier: functional
+gender_weights: {male: 0.8, female: 0.2}
+age_range: [16, 65]
+wealth: {min: 2, max: 5}
+actions: [sell.tools, sell.weapons_basic, repair.equipment, craft.prosthesis_iron]
+knowledge_topics: [topic.metals, topic.weapons, topic.local_rumors]
+companion_eligible: false
+outfit_sets: [outfit.craftsman_work]
+signature: [garment.leather_apron, accessory.smith_hammer]
+marks: {soot: 0.8, burns_hands: 0.3}
+narrative_tags: [prosthesis_maker, village_heart]

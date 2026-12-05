@@ -1,0 +1,44 @@
+# Outfit sets (humanario 5.2): which garment each slot takes, with relative weights and an
+# optional sex filter. `item: null` leaves the slot empty. Accessories are optional extras;
+# a profile's `signature` is always added on top.
+outfit.peasant_work:
+  slots:
+    underwear: [{item: garment.shirt}]
+    legs: [{item: garment.hose, sex: male}]
+    feet: [{item: garment.shoes, weight: 0.7}, {item: null, weight: 0.3}]
+    body: [{item: garment.tunic, sex: male}, {item: garment.kirtle, sex: female}]
+    head: [{item: garment.straw_hat}]
+  accessories: [{item: accessory.pouch, weight: 0.3}, {item: accessory.staff, weight: 0.25}]
+outfit.craftsman_work:
+  slots:
+    underwear: [{item: garment.shirt}]
+    legs: [{item: garment.hose, sex: male}]
+    feet: [{item: garment.shoes}]
+    body: [{item: garment.tunic, sex: male}, {item: garment.kirtle, sex: female}]
+    body_outer: [{item: garment.leather_apron}]
+    head: [{item: null, weight: 0.6}, {item: garment.coif, weight: 0.4}]
+  accessories: [{item: accessory.pouch, weight: 0.4}]
+outfit.monastic:
+  slots:
+    underwear: [{item: garment.shirt}]
+    feet: [{item: garment.shoes, weight: 0.8}, {item: null, weight: 0.2}]
+    body_outer: [{item: garment.habit}]
+  accessories: [{item: accessory.cross, weight: 0.6}, {item: accessory.pouch, weight: 0.15}]
+outfit.guard_livery:
+  slots:
+    underwear: [{item: garment.shirt}]
+    legs: [{item: garment.hose}]
+    feet: [{item: garment.shoes}]
+    body: [{item: garment.tunic, sex: male}, {item: garment.kirtle, sex: female}]
+    body_outer: [{item: garment.surcoat}]
+    head: [{item: null, weight: 0.5}, {item: garment.coif, weight: 0.3}, {item: garment.hood, weight: 0.2}]
+  accessories: [{item: accessory.pouch, weight: 0.3}]
+outfit.noble_court:
+  slots:
+    underwear: [{item: garment.shirt}]
+    legs: [{item: garment.hose, sex: male}]
+    feet: [{item: garment.shoes}]
+    body: [{item: garment.tunic, sex: male}, {item: garment.kirtle, sex: female}]
+    body_outer: [{item: garment.surcoat}]
+    head: [{item: null, weight: 0.75}, {item: garment.coif, weight: 0.25, sex: female}]
+  accessories: [{item: accessory.pouch, weight: 0.5}, {item: accessory.cross, weight: 0.3}]

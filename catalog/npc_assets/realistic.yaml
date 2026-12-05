@@ -1,0 +1,179 @@
+# Realistic NPC assets (humanario 6.1): MakeHuman body with all NPC morph targets (body
+# macros + PCA face components), MakeHuman hair refitted to every morph, garments as
+# shells of the body faces (they inherit its morphs) plus skirts and rigid parts.
+# Same wardrobe ids, sockets and morph names as stylized.yaml.
+id: npc_realistic
+look: realistic
+seed: 11
+
+materials:
+  # Plain colors: clients apply the shared textures below and tint them per instance.
+  skin:     {color: "#ffffff", roughness: 0.6}
+  eye:      {color: "#ffffff", roughness: 0.3}
+  eyebrows: {color: "#ffffff", roughness: 0.8, alpha: mask, double_sided: true}
+  cloth:    {color: "#ffffff", roughness: 0.95, double_sided: true}
+  leather:  {color: "#ffffff", roughness: 0.7, double_sided: true}
+  straw:    {color: "#d6b56a", roughness: 0.9, double_sided: true}
+  hair:     {color: "#ffffff", roughness: 0.6, alpha: mask, double_sided: true}
+  beard:    {color: "#ffffff", roughness: 0.8, double_sided: true}
+
+body:
+  kind: mpfb
+  base: npc_human
+  finger_curl: 22
+
+sockets:
+  grip_r: {bone: hand_r, position: [-0.745, 1.330, 0.034]}
+  grip_l: {bone: hand_l, position: [0.745, 1.330, 0.034]}
+  pole_r: {bone: hand_r, position: [-0.745, 1.330, 0.034], rotation: [-146.0, 66.3, -121.7]}
+  back:   {bone: chest, position: [-0.11, 1.30, -0.16], rotation: [90, 30, 0]}
+  chest:  {bone: chest, position: [0.0, 1.31, 0.135]}
+  belt_r: {bone: hips, position: [-0.16, 0.95, 0.06], rotation: [0, -60, 0]}
+
+accessories:
+  accessory.smith_hammer: smith_hammer_hd
+  accessory.halberd: halberd_hd
+  accessory.staff: staff_hd
+  accessory.cross: cross_hd
+  accessory.pouch: pouch_hd
+
+textures:
+  skin:
+    male: {young: skin_young, mature: skin_mature, old: skin_old}
+    female: {young: skin_f_young, mature: skin_f_mature, old: skin_f_old}
+  skin_tint: {male: "#ffffff", female: "#e6c4ac"}
+  materials:
+    linen: wool
+    wool_coarse: wool
+    wool: wool
+    wool_fine: wool
+    silk: wool
+    velvet: wool
+    leather: leather
+    eye: eyes
+    eyebrows: eyebrows
+  tiles: {linen: 0.12, wool_coarse: 0.3, wool: 0.22, wool_fine: 0.12, silk: 0.05, velvet: 0.06, leather: 0.25}
+  beard_mask:
+    - {zone: {center: [0, 1.567, 0.142], radii: [0.034, 0.012, 0.03]}, feather: 0.5,
+       exclude: [{center: [0, 1.553, 0.152], radii: [0.022, 0.006, 0.02]}]}
+    - {zone: {center: [0, 1.535, 0.11], radii: [0.068, 0.045, 0.07]}, feather: 0.4,
+       exclude: [{center: [0, 1.553, 0.152], radii: [0.022, 0.007, 0.02]}]}
+    - {zone: {center: [0, 1.565, 0.09], radii: [0.085, 0.055, 0.08]}, feather: 0.45,
+       exclude: [{center: [0, 1.6, 0.16], radii: [0.03, 0.04, 0.05]}, {center: [0, 1.553, 0.152], radii: [0.022, 0.007, 0.02]}]}
+
+garments:
+  garment.shirt:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r, body_arm_lower_l, body_arm_lower_r]
+    shells:
+      - {offset: 0.004, relax: 2, edge_smooth: 12,
+         zones: [{bones: [hips, spine, chest, "shoulder_*", "upperarm_*"]}, {bones: ["forearm_*"], t: [-1, 0.92]}, {bones: [neck], t: [-1, 0.25]}]}
+  garment.hose:
+    material: cloth
+    covers: [body_leg_upper_l, body_leg_upper_r, body_leg_lower_l, body_leg_lower_r]
+    shells:
+      - {offset: 0.003, relax: 1, edge_smooth: 12, zones: [{bones: ["thigh_*", "shin_*"]}]}
+  garment.shoes:
+    material: leather
+    covers: [body_foot_l, body_foot_r]
+    shells:
+      - {offset: 0.006, relax: 2, edge_smooth: 12, zones: [{bones: ["foot_*"]}, {bones: ["shin_*"], t: [0.88, 2]}]}
+  garment.tunic:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r]
+    shells:
+      - {offset: 0.009, relax: 2, edge_smooth: 12,
+         zones: [{bones: [spine, chest, "shoulder_*"]}, {bones: [hips], t: [0.3, 2]}, {bones: ["upperarm_*"], t: [-1, 0.7]}, {bones: [neck], t: [-1, 0.1]}]}
+    skirts:
+      - {top: 0.985, bottom: 0.5, margin: 0.025, top_margin: 0.012, flare: 0.05, rings: 8, sides: 28}
+  garment.kirtle:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r]
+    shells:
+      - {offset: 0.009, relax: 2, edge_smooth: 12,
+         zones: [{bones: [spine, chest, "shoulder_*", "upperarm_*"]}, {bones: [hips], t: [0.3, 2]}, {bones: ["forearm_*"], t: [-1, 0.45]}, {bones: [neck], t: [-1, 0.1]}]}
+    skirts:
+      - {top: 0.985, bottom: 0.08, margin: 0.026, top_margin: 0.012, flare: 0.14, rings: 12, sides: 30, leg_follow: 0.35}
+  garment.surcoat:
+    material: cloth
+    shells:
+      - {offset: 0.017, relax: 2, edge_smooth: 12, zones: [{bones: [spine, chest]}, {bones: [hips], t: [0.3, 2]}, {bones: [neck], t: [-1, 0.05]}]}
+    skirts:
+      - {top: 0.995, bottom: 0.34, margin: 0.05, top_margin: 0.022, flare: 0.12, rings: 10, sides: 30, leg_follow: 0.4}
+  garment.habit:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r, body_arm_lower_l, body_arm_lower_r]
+    shells:
+      - {offset: 0.013, relax: 2, edge_smooth: 12,
+         zones: [{bones: [spine, chest, "shoulder_*", "upperarm_*"]}, {bones: [hips], t: [0.3, 2]}, {bones: ["forearm_*"], t: [-1, 0.95]}, {bones: [neck], t: [-1, 0.3]}]}
+      - {offset: 0.03, relax: 3, edge_smooth: 12, zones: [{bones: [chest], t: [0.72, 2]}, {bones: ["shoulder_*"]}, {bones: [neck], t: [-1, 0.5]}]}
+    skirts:
+      - {top: 0.985, bottom: 0.04, margin: 0.03, top_margin: 0.016, flare: 0.15, rings: 12, sides: 30, leg_follow: 0.3}
+  garment.leather_apron:
+    material: leather
+    shells:
+      - {offset: 0.022, relax: 2, edge_smooth: 12, front_only: 0.35, zones: [{bones: [spine]}, {bones: [chest], t: [-1, 0.7]}, {bones: [hips], t: [0.3, 2]}]}
+    skirts:
+      - {top: 0.985, bottom: 0.47, margin: 0.055, top_margin: 0.03, flare: 0.04, rings: 6, sides: 12, arc: 150, leg_follow: 0.3}
+  garment.coif:
+    material: cloth
+    hides_hair: true
+    shells:
+      - {offset: 0.008, relax: 2, edge_smooth: 12, zones: [{bones: [head], t: [0.05, 2]}],
+         exclude: [{center: [0, 1.595, 0.14], radius: 0.07}, {center: [0, 1.535, 0.13], radius: 0.058}]}
+  garment.hood:
+    material: cloth
+    hides_hair: true
+    covers: [body_neck]
+    shells:
+      - {offset: 0.026, relax: 3, edge_smooth: 12, zones: [{bones: [head]}],
+         exclude: [{center: [0, 1.592, 0.15], radius: 0.072}, {center: [0, 1.535, 0.13], radius: 0.06}]}
+      - {offset: 0.026, relax: 2, edge_smooth: 12, zones: [{bones: [chest], t: [0.78, 2]}, {bones: ["shoulder_*"]}, {bones: [neck]}]}
+  garment.straw_hat:
+    material: straw
+    parts:
+      - id: brim
+        kind: loft
+        node: hat
+        material: straw
+        path: [head]
+        sides: 32
+        smooth: true
+        cap_start: flat
+        cap_end: flat
+        rings:
+          - [0.74, 0.2, 0.2, 0, -0.012]
+          - [0.78, 0.2, 0.2, 0, -0.012]
+      - id: crown
+        kind: loft
+        node: hat
+        material: straw
+        path: [head]
+        sides: 24
+        smooth: true
+        cap_start: none
+        cap_end: flat
+        rings:
+          - [0.66, 0.094, 0.11, 0, -0.012]
+          - [1.08, 0.088, 0.1, 0, -0.012]
+          - [1.22, 0.07, 0.08, 0, -0.012]
+
+hair:
+  hair.bald: {material: hair}
+  hair.tonsure: {material: hair, mh: short02, texture: hair, cut: [{center: [0, 1.69, 0.025], radius: 0.06}]}
+  hair.crop: {material: hair, mh: short02, texture: hair}
+  hair.short_messy: {material: hair, mh: short04, texture: hair_short04}
+  hair.short_wavy: {material: hair, mh: short01, texture: hair_short01}
+  hair.curly: {material: hair, mh: short03, texture: hair_short03}
+  hair.bob: {material: hair, mh: bob01, texture: hair_bob01}
+  hair.bob_short: {material: hair, mh: bob02, texture: hair_bob02}
+  hair.long: {material: hair, mh: long01, texture: hair_long01}
+  hair.ponytail: {material: hair, mh: ponytail01, texture: hair_ponytail01}
+  hair.braid_long: {material: hair, mh: braid01, texture: hair_braid01}
+
+facial_hair:
+  none: {material: beard}
+  stubble: {material: beard, mask: [0.45, 0.45, 0.35]}
+  moustache: {material: beard, mask: [1.0, 0.0, 0.0]}
+  beard: {material: beard, mask: [1.0, 1.0, 0.25]}
+  full_beard: {material: beard, mask: [1.0, 1.0, 1.0]}

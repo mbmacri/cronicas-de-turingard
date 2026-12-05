@@ -1,0 +1,18 @@
+# Count / countess (humanario 3.1). Signature: rich surcoat with the arms of the house.
+id: npc_profile.count
+group: nobility
+social_rank: 8
+rank_jitter: 0
+locations: [structure.castle]
+default_tier: narrative
+gender_weights: {male: 0.7, female: 0.3}
+age_range: [20, 75]
+wealth: {min: 8, max: 10}
+actions: [grant.quest, grant.reward, grant.permission, judge]
+knowledge_topics: [topic.politics, topic.region_lords, topic.history]
+companion_eligible: false
+outfit_sets: [outfit.noble_court]
+signature: [garment.surcoat]
+heraldry: house
+marks: {}
+narrative_tags: [lord]

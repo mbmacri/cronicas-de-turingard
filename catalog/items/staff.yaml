@@ -1,0 +1,14 @@
+# Shepherd's crook (cayado), stylized look. Grip at the origin, shaft along +Z.
+id: staff
+item: staff
+look: stylized
+slots: [pole_r]
+materials:
+  wood: {color: "#7a5a3a"}
+parts:
+  - {id: shaft, kind: loft, node: staff, material: wood, path: [item], sides: 8,
+     rings: [[-0.42, 0.017, 0.017], [1.12, 0.016, 0.016]]}
+  - {id: crook_a, kind: ellipsoid, node: staff, material: wood, bone: item,
+     center: [0, 0.035, 1.15], radii: [0.017, 0.045, 0.02], rot: [-40, 0, 0], segments: 8, rings: 4}
+  - {id: crook_b, kind: ellipsoid, node: staff, material: wood, bone: item,
+     center: [0, 0.085, 1.13], radii: [0.016, 0.02, 0.045], rot: [30, 0, 0], segments: 8, rings: 4}

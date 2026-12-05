@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multitud de PNJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet workbench; the townsfolk are the subject, controls stay calm and large.
+   IDEA: a village square seen from a balcony: one person up close, or the whole crowd.
+   PICTURE: the live 3D NPCs, 55%+ of the first screen, on a soft lit floor.
+   COLOUR and TYPE: forest-night ground, bone-white ink, gold accent; Cinzel titles, Inter text.
+   LAYOUT: phone: stage on top, controls below; wide: stage left, panel right. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#101714);--panel:light-dark(#ffffff,#18211d);--ink:light-dark(#18211d,#e8eee8);--mute:light-dark(#5d6b63,#93a39a);--line:light-dark(#d5ddd7,#2a3731);--gold:light-dark(#9a7a1c,#d4b04a);--stage1:#2a3a32;--stage2:#0c120f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:grid;grid-template-rows:auto 1fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;margin:0;letter-spacing:.02em}
+button{font:inherit;color:inherit}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;line-height:1.1;margin-right:auto}
+.chip{min-height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--line);background:var(--panel);cursor:pointer;touch-action:manipulation}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#16120a;font-weight:600}
+.chip:disabled{opacity:.45;cursor:not-allowed}
+.chip:focus-visible,.icon:focus-visible,.seg button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:56vh auto}}
+#stage{position:relative;background:radial-gradient(ellipse at 50% 38%,var(--stage1),var(--stage2) 75%);overflow:hidden;min-height:320px;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:#cfd9d2;font-size:15px;text-align:center;padding:24px;pointer-events:none}
+.hud{position:absolute;display:flex;gap:8px}
+.hud.tr{top:10px;right:10px}.hud.bl{bottom:10px;left:12px;color:#b9c7be;font-size:13px;gap:14px;pointer-events:none;font-variant-numeric:tabular-nums;flex-wrap:wrap;right:12px}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff22;background:#0b100dcc;color:#e8eee8;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.icon svg{width:20px;height:20px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 18px calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:820px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:15px;color:var(--gold);margin:16px 0 8px}
+aside h2:first-child{margin-top:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#16120a;font-weight:600}
+.seg button:disabled{opacity:.45}
+#regen{margin-top:10px;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--gold);color:#16120a;font-weight:600;cursor:pointer}
+#desc{margin:0;font-size:15px;line-height:1.55}
+#who{color:var(--mute);font-size:13px;margin:0 0 6px}
+details{margin-top:12px;border:1px solid var(--line);border-radius:10px}
+summary{cursor:pointer;padding:10px 12px;min-height:44px;color:var(--mute);font-size:14px}
+pre{margin:0;padding:0 12px 12px;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Multitud de PNJ</h1>
+  <div class="chips" id="looks" role="group" aria-label="Versión"></div>
+</header>
+<main>
+<section id="stage" aria-label="PNJ en 3D">
+  <div id="status">Cargando three.js…</div>
+  <div class="hud tr">
+    <button class="icon" id="play" aria-label="Pausar animación" title="Pausar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="icon" id="reset" aria-label="Centrar cámara" title="Centrar cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  </div>
+  <div class="hud bl" id="stats"></div>
+</section>
+<aside aria-label="Controles">
+  <h2>Vista</h2>
+  <div class="seg" id="views" role="group" aria-label="Vista">
+    <button data-v="single" aria-pressed="true">PNJ</button><button data-v="family" aria-pressed="false">Familia</button><button data-v="sheet" aria-pressed="false">Hoja de 50</button>
+  </div>
+  <h2>Perfil</h2>
+  <div class="chips" id="profiles" role="group" aria-label="Perfil"></div>
+  <button id="regen">Regenerar</button>
+  <h2>Descripción para el LLM</h2>
+  <p id="who"></p>
+  <p id="desc"></p>
+  <details><summary>Receta de apariencia (JSON)</summary><pre id="recipe"></pre></details>
+  <p class="note" id="note"></p>
+</aside>
+</main>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+// Recipes, descriptions and shared assets come from the Python engine (no logic here
+// decides how an NPC looks: the viewer only composes recipes).
+const DATA = "__TURINGARD_NPC_DATA__";
+const LOOK_LABEL = {stylized: 'Estilizado', realistic: 'Realista'};
+const ROLE_LABEL = {self: 'PNJ', parent: 'Padre o madre', sibling: 'Hermano o hermana', child: 'Hijo o hija'};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = $('status');
+
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+$('stage').prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
+sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.002; sun.shadow.normalBias = 0.04;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3326, 0.5));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.ShadowMaterial({opacity: 0.32}));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const loader = new GLTFLoader();
+const b64ToBuffer = b64 => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out.buffer; };
+const gltfCache = {};
+const scriptCache = {};
+// Large assets ship as page scripts that register base64 data (artifacts serve .js files).
+function loadScript(src) {
+  if (!scriptCache[src]) scriptCache[src] = new Promise((ok, fail) => {
+    const el = document.createElement('script'); el.src = src; el.onload = ok;
+    el.onerror = () => fail(new Error('no se pudo cargar ' + src)); document.head.appendChild(el);
+  });
+  return scriptCache[src];
+}
+function gltf(look, file) {
+  const key = look + '/' + file;
+  if (!gltfCache[key]) {
+    const src = DATA.looks[look].files[file];
+    gltfCache[key] = (src.startsWith('js:') ? loadScript(src.slice(3)).then(() => b64ToBuffer(window.__NPC_FILES[look + '/' + file]))
+      : Promise.resolve(b64ToBuffer(src))).then(buf => loader.parseAsync(buf, ''));
+  }
+  return gltfCache[key];
+}
+function itemGltf(item, look) {
+  const entry = DATA.items[item] || {};
+  const b64 = entry[look] || entry.stylized;
+  const key = 'item/' + item + '/' + look;
+  if (!gltfCache[key]) gltfCache[key] = loader.parseAsync(b64ToBuffer(b64), '');
+  return gltfCache[key];
+}
+const texCache = {};
+function texture(url, srgb = true, repeat = 1) {
+  const key = url + '|' + repeat;
+  if (!texCache[key]) {
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    t.repeat.set(repeat, repeat); t.flipY = false;
+    texCache[key] = t;
+  }
+  return texCache[key];
+}
+
+// How high each kind of dirt climbs (mud stays at the hem, soot covers the front).
+const DIRT_HEIGHT = {mud: 0.75, soot: 1.6, flour: 1.4, blood: 1.3};
+// Same key as turingard.simulation.heraldry.Blazon.key().
+const blazonKey = b => [b.partition, ...b.tinctures, b.charge || 'none', b.charge_tincture || 'x'].join('_');
+
+// ---------------------------------------------------------------- colors
+const P = DATA.palette;
+const col = hex => new THREE.Color(hex);
+function ramp(stops, t) {
+  t = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(t));
+  return col(stops[i]).lerp(col(stops[i + 1]), t - i);
+}
+const skinColor = r => ramp(P.skin_tones, r.skin.tone).lerp(col('#c9a48c'), 0.12 * r.body.age);
+const hairColor = r => col(P.hair[r.hair.color]).lerp(col(P.grey_hair), r.hair.grey);
+function morphWeights(r) {
+  const a = r.body.age, w = {};
+  w.female = r.body.sex === 'female' ? 1 : 0;
+  w.age_mature = a <= 0.5 ? 2 * a : 2 - 2 * a;
+  w.age_old = a <= 0.5 ? 0 : 2 * a - 1;
+  w.weight_plus = Math.max(0, (r.body.weight - 0.5) * 2);
+  w.weight_minus = Math.max(0, (0.5 - r.body.weight) * 2);
+  w.muscle_plus = Math.max(0, (r.body.muscle - 0.5) * 2);
+  w.muscle_minus = Math.max(0, (0.5 - r.body.muscle) * 2);
+  r.face.forEach((v, i) => { w['face_' + String(i).padStart(2, '0')] = v; });
+  return w;
+}
+
+// Per-instance material parameters (no new textures per NPC): tint, wear, dirt, patches
+// and a planar projection of the arms on heraldic garments. Mirror: Godot npc_cloth.gdshader.
+function npcMaterial(base, p) {
+  const m = base.clone();
+  m.color = p.color || m.color;
+  if (p.map) { m.map = p.map; m.needsUpdate = true; }
+  if (p.normalMap) { m.normalMap = p.normalMap; }
+  if (p.roughness !== undefined) m.roughness = p.roughness;
+  if (p.metalness !== undefined) m.metalness = p.metalness;
+  const u = {
+    uWear: {value: p.wear || 0}, uDirt: {value: p.dirt || 0}, uDirtColor: {value: col(p.dirtColor || '#000000')},
+    uPatched: {value: p.patched ? 1 : 0}, uHeraldry: {value: p.heraldry || null}, uUseHeraldry: {value: p.heraldry ? 1 : 0},
+    uDirtHeight: {value: p.dirtHeight || 1.4},
+    uBeardMask: {value: p.beardMask || null}, uBeardW: {value: new THREE.Vector3(...(p.beardW || [0, 0, 0]))},
+    uBeardColor: {value: p.beardColor || new THREE.Color(0, 0, 0)},
+  };
+  const beard = !!p.beardMask;
+  m.userData.npc = u;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNpcPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNpcPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vNpcPos; uniform float uWear; uniform float uDirt; uniform vec3 uDirtColor; uniform float uPatched;
+uniform sampler2D uHeraldry; uniform float uUseHeraldry;
+uniform float uDirtHeight; uniform sampler2D uBeardMask; uniform vec3 uBeardW; uniform vec3 uBeardColor;
+float npcHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+float npcNoise(vec3 p){
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(npcHash(i), npcHash(i + vec3(1,0,0)), f.x), mix(npcHash(i + vec3(0,1,0)), npcHash(i + vec3(1,1,0)), f.x), f.y);
+  float b = mix(mix(npcHash(i + vec3(0,0,1)), npcHash(i + vec3(1,0,1)), f.x), mix(npcHash(i + vec3(0,1,1)), npcHash(i + vec3(1,1,1)), f.x), f.y);
+  return mix(a, b, f.z);
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+if (uUseHeraldry > 0.5) {
+  vec2 huv = vec2(0.5 - vNpcPos.x / 0.40, 1.0 - (vNpcPos.y - 0.62) / 0.82);
+  huv.x = vNpcPos.z < 0.0 ? 1.0 - huv.x : huv.x;
+  diffuseColor.rgb = texture2D(uHeraldry, clamp(huv, 0.02, 0.98)).rgb;
+}
+float nFine = 0.6 * npcNoise(vNpcPos * 24.0) + 0.4 * npcNoise(vNpcPos * 70.0);
+float nCoarse = npcHash(floor(vNpcPos * 7.0) + 3.1);
+float lum = dot(diffuseColor.rgb, vec3(0.333));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * 1.12 + 0.02, uWear * 0.42);
+diffuseColor.rgb *= 1.0 - uWear * 0.16 * nFine;
+if (uPatched > 0.5 && nCoarse > 0.86) diffuseColor.rgb *= vec3(0.78, 0.74, 0.70);
+float grime = uDirt * smoothstep(uDirtHeight, uDirtHeight * 0.25, vNpcPos.y) * smoothstep(0.25, 0.75, nFine);
+diffuseColor.rgb = mix(diffuseColor.rgb, uDirtColor, clamp(grime, 0.0, 1.0) * 0.8);` + (beard ? `
+vec3 bm = texture2D(uBeardMask, vMapUv).rgb;
+float ba = clamp(dot(bm, uBeardW), 0.0, 1.0);
+float bg = npcHash(vec3(floor(vMapUv * 1400.0), 0.0));
+ba *= smoothstep(0.2, 0.75, 0.55 * bg + 0.6 * ba);
+diffuseColor.rgb = mix(diffuseColor.rgb, uBeardColor, ba * 0.92);` : ''));
+  };
+  m.customProgramCacheKey = () => beard ? 'npc-v1-beard' : 'npc-v1';
+  return m;
+}
+
+// ---------------------------------------------------------------- composition
+function setMorphs(obj, weights) {
+  obj.traverse(o => {
+    if (!o.isMesh || !o.morphTargetDictionary) return;
+    for (const [name, i] of Object.entries(o.morphTargetDictionary)) o.morphTargetInfluences[i] = weights[name] || 0;
+  });
+}
+function clothParams(look, piece, recipe) {
+  const p = {wear: piece.wear, patched: piece.patched, dirt: piece.dirt ? piece.dirt_amount : 0,
+             dirtColor: piece.dirt ? P.dirt[piece.dirt] : '#000000', dirtHeight: DIRT_HEIGHT[piece.dirt] || 1.4};
+  if (piece.color === 'heraldic') {
+    p.color = col('#ffffff');
+    p.heraldry = recipe.heraldry ? texture(DATA.blazons[blazonKey(recipe.heraldry)]) : null;
+  } else p.color = col(P.colors[piece.color] || '#ffffff');
+  const tex = (DATA.looks[look].textures || {}).materials?.[piece.material];
+  if (tex) {
+    const rep = 1 / (tex.tile || 0.25);
+    p.map = texture(tex.base_color, true, rep);
+    if (tex.normal) p.normalMap = texture(tex.normal, false, rep);
+    p.roughness = piece.material === 'silk' ? 0.45 : piece.material === 'velvet' ? 0.7 : 0.95;
+    p.color = p.color.clone().multiplyScalar(1.25);
+  }
+  return p;
+}
+
+async function compose(recipe, look) {
+  const idx = DATA.looks[look].index;
+  const bodyG = await gltf(look, idx.body);
+  const root = new THREE.Group();
+  const body = SkeletonUtils.clone(bodyG.scene);
+  root.add(body);
+  const bones = {}; let host = null;
+  body.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh && !host) host = o.parent; });
+  const skin = skinColor(recipe), hair = hairColor(recipe);
+  const lookTex = DATA.looks[look].textures || {};
+  const stage = recipe.body.age < 0.33 ? 'young' : recipe.body.age < 0.75 ? 'mature' : 'old';
+  const facial = idx.pieces[recipe.facial_hair] || {};
+  body.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.frustumCulled = false;
+    const name = o.material.name;
+    if (name === 'skin') {
+      const p = {color: skin};
+      const st = lookTex.skin?.[recipe.body.sex]?.[stage];
+      if (st) {
+        p.map = texture(st.base_color);
+        // The MakeHuman skins are light (tone ~0.15): tint only darkens, never lightens.
+        const ref = ramp(P.skin_tones, 0.15), tone = ramp(P.skin_tones, Math.max(0.15, recipe.skin.tone));
+        p.color = new THREE.Color(Math.min(1, tone.r / ref.r), Math.min(1, tone.g / ref.g), Math.min(1, tone.b / ref.b))
+          .multiply(col(idx.textures?.skin_tint?.[recipe.body.sex] || '#ffffff'));
+        if (facial.mask && lookTex.beard_mask) { p.beardMask = texture(lookTex.beard_mask, false); p.beardW = facial.mask; p.beardColor = hair.clone().multiplyScalar(0.8); }
+      }
+      o.material = npcMaterial(o.material, p);
+    } else if (name === 'eye' && lookTex.materials?.eye) {
+      o.material = npcMaterial(o.material, {map: texture(lookTex.materials.eye.base_color), color: col('#ffffff')});
+    } else if (name === 'brow' || name === 'eyebrows') {
+      const p = {color: hair};
+      if (lookTex.materials?.eyebrows) { p.map = texture(lookTex.materials.eyebrows.base_color); p.color = hair.clone().multiplyScalar(1.5); }
+      o.material = npcMaterial(o.material, p);
+      if (p.map) { o.material.alphaTest = 0.5; o.material.transparent = false; }
+    }
+  });
+  const worn = recipe.outfit.map(p => ({...p, entry: idx.pieces[p.item]}));
+  const covered = new Set(worn.flatMap(p => p.entry ? p.entry.covers : []));
+  const hidesHair = worn.some(p => p.entry && p.entry.hides_hair);
+  body.traverse(o => { if (idx.regions.includes(o.name)) o.visible = !covered.has(o.name); });
+  const parts = [...worn.map(p => ({id: p.item, piece: p}))];
+  if (!hidesHair) parts.push({id: recipe.hair.style});
+  parts.push({id: recipe.facial_hair});
+  for (const part of parts) {
+    const entry = idx.pieces[part.id];
+    if (!entry || !entry.file) continue;
+    const g = await gltf(look, entry.file);
+    const clone = SkeletonUtils.clone(g.scene);
+    const meshes = []; clone.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    for (const m of meshes) {
+      const sk = new THREE.Skeleton(m.skeleton.bones.map(b => bones[b.name]), m.skeleton.boneInverses);
+      host.add(m); m.bind(sk, m.bindMatrix);
+      m.castShadow = true; m.frustumCulled = false;
+      const role = m.material.name;
+      if (part.piece) m.material = npcMaterial(m.material, clothParams(look, part.piece, recipe));
+      else if (role === 'beard' && part.id === 'stubble') m.material = npcMaterial(m.material, {color: skin.clone().lerp(hair, 0.45)});
+      else if (entry.texture && lookTex.hair?.[entry.texture]) {
+        m.material = npcMaterial(m.material, {color: hair.clone().multiplyScalar(1.7), map: texture(lookTex.hair[entry.texture].base_color)});
+        m.material.alphaTest = 0.45; m.material.transparent = false; m.material.side = THREE.DoubleSide;
+      } else m.material = npcMaterial(m.material, {color: hair});
+    }
+  }
+  for (const acc of recipe.accessories) {
+    const socket = body.getObjectByName('socket_' + acc.socket);
+    if (!socket) continue;
+    const item = DATA.accessories[acc.item];
+    if (!item) continue;
+    const g = await itemGltf(item, look);
+    const obj = g.scene.clone(true);
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    socket.add(obj);
+  }
+  setMorphs(body, morphWeights(recipe));
+  const s = P.height_scale[0] + (P.height_scale[1] - P.height_scale[0]) * recipe.body.height;
+  root.scale.setScalar(s);
+  const mixer = new THREE.AnimationMixer(body);
+  const clip = bodyG.animations.find(a => a.name === 'idle') || bodyG.animations[0];
+  if (clip) { const act = mixer.clipAction(clip); act.time = (recipe.seed % 1000) / 1000 * clip.duration; act.play(); }
+  return {root, mixer};
+}
+
+// ---------------------------------------------------------------- views
+const state = {look: Object.keys(DATA.looks)[0], view: 'single', profile: DATA.profiles[0].id, index: {}, playing: true};
+let crowd = [], mixers = [];
+function clearCrowd() {
+  for (const c of crowd) { scene.remove(c); c.traverse(o => { if (o.isMesh && o.material && o.material.dispose) o.material.dispose(); }); }
+  crowd = []; mixers = [];
+}
+function current() {
+  const list = DATA.recipes[state.profile];
+  return list[(state.index[state.profile] || 0) % list.length];
+}
+function showText(entries) {
+  const e = entries[0];
+  $('who').textContent = entries.length > 1 ? entries.map(x => ROLE_LABEL[x.role] || '').join(' · ') : DATA.profileLabels[e.recipe.profile] + ' · semilla ' + e.recipe.seed;
+  $('desc').innerHTML = entries.map(x => (entries.length > 1 ? `<strong>${esc(ROLE_LABEL[x.role] || '')}:</strong> ` : '') + esc(x.description)).join('<br><br>');
+  $('recipe').textContent = JSON.stringify(entries.length > 1 ? entries.map(x => x.recipe) : e.recipe, null, 1);
+}
+// Distance that fits a width x height box in view, whatever the screen's aspect.
+function fit(width, height, target, tilt = 0.18) {
+  const v = THREE.MathUtils.degToRad(camera.fov / 2);
+  const h = Math.atan(Math.tan(v) * camera.aspect);
+  const dist = Math.max((width / 2) / Math.tan(h), (height / 2) / Math.tan(v)) * 1.08 + 0.4;
+  frame(dist, target, tilt);
+}
+function frame(dist, target, tilt = 0.18) {
+  camera.position.set(target.x + dist * 0.2, target.y + dist * tilt, target.z + dist);
+  controls.target.copy(target); controls.update();
+}
+let token = 0;
+async function render() {
+  const my = ++token;
+  status.textContent = 'Componiendo…'; status.style.display = '';
+  const look = state.look;
+  let items = [];
+  if (state.view === 'single') items = [{entry: current(), x: 0, z: 0}];
+  else if (state.view === 'family') {
+    const fams = DATA.families[state.profile];
+    const fam = fams[(state.index[state.profile] || 0) % fams.length];
+    items = fam.map((e, i) => ({entry: e, x: (i - (fam.length - 1) / 2) * 0.95, z: 0}));
+  } else {
+    items = DATA.sheet.map((e, i) => ({entry: e, x: ((i % 10) - 4.5) * 0.85, z: -Math.floor(i / 10) * 1.35}));
+  }
+  const built = [];
+  try {
+    for (const it of items) {
+      const npc = await compose(it.entry.recipe, look);
+      if (my !== token) return;
+      npc.root.position.set(it.x, 0, it.z);
+      built.push(npc);
+    }
+  } catch (err) { status.textContent = 'Error: ' + err.message; console.error(err); return; }
+  clearCrowd();
+  for (const npc of built) { scene.add(npc.root); crowd.push(npc.root); mixers.push(npc.mixer); }
+  if (state.view === 'single') fit(1.1, 2.0, new THREE.Vector3(0, 0.95, 0));
+  else if (state.view === 'family') fit(items.length * 0.95 + 0.3, 2.0, new THREE.Vector3(0, 0.95, 0));
+  else fit(9.2, 6.0, new THREE.Vector3(0, 0.6, -2.7), 0.7);
+  showText(state.view === 'sheet' ? [items[0].entry] : items.map(i => i.entry));
+  if (state.view === 'sheet') { $('who').textContent = 'Hoja: 10 PNJ de cada perfil (fila por perfil)'; $('desc').textContent = 'Tocá “PNJ” para ver uno de cerca con su descripción.'; }
+  status.style.display = 'none';
+}
+
+function buildUi() {
+  $('looks').innerHTML = ['stylized', 'realistic'].map(l => `<button class="chip" data-l="${l}" aria-pressed="${l === state.look}" ${DATA.looks[l] ? '' : 'disabled'}>${LOOK_LABEL[l]}</button>`).join('');
+  $('profiles').innerHTML = DATA.profiles.map(p => `<button class="chip" data-p="${esc(p.id)}" aria-pressed="${p.id === state.profile}">${esc(p.label)}</button>`).join('');
+  $('note').textContent = DATA.note;
+}
+$('looks').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; state.look = b.dataset.l; document.querySelectorAll('#looks .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); });
+$('profiles').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.profile = b.dataset.p; document.querySelectorAll('#profiles .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); if (state.view === 'sheet') state.view = 'single', syncViews(); render(); });
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.v; syncViews(); render(); });
+function syncViews() { document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === state.view)); }
+$('regen').addEventListener('click', () => { state.index[state.profile] = (state.index[state.profile] || 0) + 1; if (state.view === 'sheet') { state.view = 'single'; syncViews(); } render(); });
+$('play').addEventListener('click', () => { state.playing = !state.playing; $('play').setAttribute('aria-label', state.playing ? 'Pausar animación' : 'Reproducir animación'); });
+$('reset').addEventListener('click', () => render());
+
+function resize() { const r = $('stage').getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe($('stage'));
+const clock = new THREE.Clock(); let fpsT = 0, fpsN = 0, fps = 0;
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (state.playing) for (const m of mixers) m.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
+    const i = renderer.info.render;
+    $('stats').textContent = `${fps} fps · ${i.triangles.toLocaleString('es')} triángulos · ${i.calls} draw calls · ${crowd.length} PNJ`; }
+});
+// Debug hook (screenshots and tests): show any list of recipes in a row.
+async function showRecipes(list) {
+  clearCrowd();
+  for (let i = 0; i < list.length; i++) {
+    const npc = await compose(list[i], state.look);
+    npc.root.position.set((i - (list.length - 1) / 2) * 0.95, 0, 0);
+    scene.add(npc.root); crowd.push(npc.root); mixers.push(npc.mixer);
+  }
+  fit(list.length * 0.95 + 0.3, 2.0, new THREE.Vector3(0, 0.95, 0));
+}
+window.__npc = {state, render, camera, controls, showRecipes, DATA};
+buildUi(); resize(); render();
+</script>
+</body>
+</html>

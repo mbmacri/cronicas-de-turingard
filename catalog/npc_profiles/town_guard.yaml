@@ -1,0 +1,18 @@
+# Town guard (humanario 3.2). Signature: tabard with the town's arms and a halberd.
+id: npc_profile.town_guard
+group: arms
+social_rank: 3
+rank_jitter: 1
+locations: [structure.town, structure.castle]
+default_tier: functional
+gender_weights: {male: 0.95, female: 0.05}
+age_range: [18, 55]
+wealth: {min: 2, max: 4}
+actions: [guard.gate, give.directions, arrest]
+knowledge_topics: [topic.town_law, topic.local_rumors, topic.travelers]
+companion_eligible: false
+outfit_sets: [outfit.guard_livery]
+signature: [garment.surcoat, accessory.halberd]
+heraldry: settlement
+marks: {mud: 0.3}
+narrative_tags: [law]

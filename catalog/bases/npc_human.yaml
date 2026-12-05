@@ -1,0 +1,46 @@
+# Realistic NPC base (crowd PoC): neutral MakeHuman body plus every NPC morph target.
+# Body morphs are macro changes; face_00..11 come from a PCA over random combinations of
+# MakeHuman's face targets. Hair meshes are refitted by MPFB for every morph, so they
+# inherit the head shape. Extract with `extract-base npc_human` (needs MPFB, see
+# docs/poc-base-mpfb.md); the .npz goes to the content store.
+id: npc_human
+kind: npc
+generator: mpfb
+storage: store
+rig: game_engine
+macro:
+  gender: 1.0
+  age: 0.45          # MakeHuman: 0.5 = 25 years, 1.0 = 90 years
+  muscle: 0.5
+  weight: 0.5
+  height: 0.5
+  proportions: 0.5
+  caucasian: 0.8
+  african: 0.1
+  asian: 0.1
+morphs:
+  female: {gender: 0.0}
+  age_mature: {age: 0.63}     # ~42 years
+  age_old: {age: 0.885}       # ~75 years
+  weight_plus: {weight: 1.0}
+  weight_minus: {weight: 0.0}
+  muscle_plus: {muscle: 1.0}
+  muscle_minus: {muscle: 0.05}
+face:
+  samples: 240
+  sd: 0.4
+  seed: 5
+  folders: [head, nose, mouth, eyes, eyebrows, chin, cheek, forehead, ears]
+assets:
+  body: {subdir: proxymeshes, file: male_generic.proxy, type: Proxymeshes}
+  eyes: {subdir: eyes, file: low-poly.mhclo, type: Eyes}
+  eyebrows: {subdir: eyebrows, file: eyebrow001.mhclo, type: Eyebrows}
+  short01: {subdir: hair, file: short01.mhclo, type: Hair}
+  short02: {subdir: hair, file: short02.mhclo, type: Hair}
+  short03: {subdir: hair, file: short03.mhclo, type: Hair}
+  short04: {subdir: hair, file: short04.mhclo, type: Hair}
+  long01: {subdir: hair, file: long01.mhclo, type: Hair}
+  ponytail01: {subdir: hair, file: ponytail01.mhclo, type: Hair}
+  braid01: {subdir: hair, file: braid01.mhclo, type: Hair}
+  bob01: {subdir: hair, file: bob01.mhclo, type: Hair}
+  bob02: {subdir: hair, file: bob02.mhclo, type: Hair}

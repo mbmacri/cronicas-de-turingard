@@ -1,0 +1,4 @@
+# Weights for the procedural arms (humanario 5.5).
+partitions: {plain: 0.4, per_pale: 0.18, per_fess: 0.18, per_bend: 0.12, quarterly: 0.12}
+charges: {mullet: 0.2, roundel: 0.12, lozenge: 0.14, crescent: 0.14, cross: 0.2, tower: 0.2}
+charge_probability: 0.85        # some arms are just a partition
