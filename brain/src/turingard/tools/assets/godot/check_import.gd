@@ -19,6 +19,14 @@ func _init() -> void:
 		print(JSON.stringify(report))
 		if not report["ok"]:
 			failed = true
+	var items := DirAccess.open("res://models/items")
+	if items != null:
+		for file in items.get_files():
+			if file.ends_with(".glb"):
+				var report := _check_item("res://models/items/" + file)
+				print(JSON.stringify(report))
+				if not report["ok"]:
+					failed = true
 	quit(1 if failed else 0)
 
 
@@ -70,10 +78,42 @@ func _check(path: String) -> Dictionary:
 		TM.apply_age(root, 1.0)
 		var body: MeshInstance3D = root.find_child("body", true, false)
 		report["age_old_weight"] = body.get_blend_shape_value(body.find_blend_shape_by_name("age_old"))
+	# Sockets must import as nodes that follow their bone (under a BoneAttachment3D).
+	var sockets_ok := true
+	var sockets: Dictionary = {}
+	for name in meta.get("sockets", {}):
+		var node := TM.socket(root, name)
+		var attach: Node = node.get_parent() if node != null else null
+		var bone := ""
+		if attach is BoneAttachment3D:
+			bone = (attach as BoneAttachment3D).bone_name
+		sockets[name] = bone
+		sockets_ok = sockets_ok and bone == meta["sockets"][name]["bone"]
+	report["sockets"] = sockets
+	report["sockets_ok"] = sockets_ok
 	var anims_ok := true
 	for a in EXPECTED_ANIMS:
 		anims_ok = anims_ok and anims.has(a)
 	report["ok"] = (skeletons.size() == 1 and anims_ok and skinned == meshes.size() and meshes.size() > 0
-		and report["metadata"] and variants_ok)
+		and report["metadata"] and variants_ok and sockets_ok)
+	root.free()
+	return report
+
+
+## Items are static: no skeleton, no animation, metadata with the slots they fit.
+func _check_item(path: String) -> Dictionary:
+	var report := {"file": path, "ok": false}
+	var packed: PackedScene = load(path)
+	if packed == null:
+		report["error"] = "could not load"
+		return report
+	var root := packed.instantiate()
+	var meta := TM.metadata(root)
+	report["item"] = meta.get("item", "")
+	report["slots"] = meta.get("slots", [])
+	report["skeletons"] = root.find_children("*", "Skeleton3D", true, false).size()
+	report["meshes"] = root.find_children("*", "MeshInstance3D", true, false).size()
+	report["ok"] = (meta.get("kind") == "item" and report["skeletons"] == 0 and report["meshes"] > 0
+		and not report["slots"].is_empty())
 	root.free()
 	return report

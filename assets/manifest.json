@@ -6,8 +6,8 @@
       "bytes": 921408
     },
     "models/hero_hd.glb": {
-      "sha256": "8c1334dce29fceeafaf06031ef0ef43684082de2fe918455346d7e61d4317161",
-      "bytes": 3613312
+      "sha256": "3984ec86d31787077700be50d4435c5d6c90b099bcec77f68354f006d5183417",
+      "bytes": 3565012
     },
     "textures/beard/base_color.jpg": {
       "sha256": "5293bef86c1542e09c578cc2e1d1df53c0a5f1d77fc7b761d3ea821d3afb8b02",
@@ -36,6 +36,18 @@
     "textures/chainmail/roughness.jpg": {
       "sha256": "ab7ce479bc79b9bb0f26152e484fcbea89ac565c5ec7c6833fd26d7c418831ef",
       "bytes": 53789
+    },
+    "textures/derived/hero_hd/beard_mature.jpg": {
+      "sha256": "a514544e5b05bfae17918f7e0fb5b09e29eed9fc0fabca8d3de4ac801dc76c32",
+      "bytes": 129158
+    },
+    "textures/derived/hero_hd/beard_old.jpg": {
+      "sha256": "00b4b915fb80a34e3dcc2c1c5e60493d71f802fe2507be8ea5e385fde6564380",
+      "bytes": 164885
+    },
+    "textures/derived/hero_hd/beard_young.jpg": {
+      "sha256": "7d475f74fd501b38eb5b9d2500d51bc238993f46ddc15ff7ebabe461b0ebb8c5",
+      "bytes": 123346
     },
     "textures/eyebrows/base_color.png": {
       "sha256": "826bafc8b870e2fb50fdd566f315f508d06849c019e9972b5f4bdc75d899e29f",
@@ -116,6 +128,18 @@
     "textures/steel/roughness.jpg": {
       "sha256": "1074a05de21700df20be0bbc6c78e3b1590334198034341d399478ee371c0c7e",
       "bytes": 8537
+    },
+    "textures/wood/base_color.jpg": {
+      "sha256": "d93d8e35bdf57c56dc5f8f74ba343702e80f4d4d702ba7b4cd491efa4f95df6e",
+      "bytes": 49567
+    },
+    "textures/wood/metallic_roughness.jpg": {
+      "sha256": "c47ed3e22ba729c9ef95cd30ecd81cd00ca8378c73ddbb8fe0e3634b09750cb5",
+      "bytes": 51944
+    },
+    "textures/wood/normal.jpg": {
+      "sha256": "34ee6b85884fde92376f4078b1b7c7bd46c3f25e9543463c9e407ff3843f8dd6",
+      "bytes": 45558
     },
     "textures/wool/base_color.jpg": {
       "sha256": "4511c58f985347b09957f45247ec9e87c99af9ab5ff35dda8a05a2cb0be6138a",

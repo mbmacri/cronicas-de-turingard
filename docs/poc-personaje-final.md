@@ -42,7 +42,7 @@ Pesa 3,5 MB y tiene ~34 mil triángulos. Los archivos grandes ya no van a git: q
 | `skin_young`, `skin_mature`, `skin_old` | pieles de MakeHuman | piel que envejece |
 | `hair`, `eyebrows` | MakeHuman, en **gris** para teñir por edad | pelo y cejas que encanecen |
 | `eyes` | MakeHuman | iris y esclerótica |
-| `beard` | **procedural** (mechones con nuestra semilla determinista) | barba |
+| `beard` | **procedural** (mechones con nuestra semilla determinista) | disponible; la barba final se pinta en la piel |
 
 La preparación es determinista:
 
@@ -63,6 +63,7 @@ La preparación es determinista:
 - Morphs de MakeHuman más nuestras operaciones (joroba, panza, barba larga).
 - **Piel:** tres texturas que el cliente funde según la edad. En el visor lo hace un shader. En Godot, el script de render elige la etapa más cercana; un `ShaderMaterial` que las funda queda como siguiente paso.
 - **Canas:** pelo y cejas en gris teñidos por el factor de color.
+- **Barba pintada en la piel** (`skin_paint`), en lugar de una pieza 3D, que no se veía realista. Una zona 3D de la cara (con exclusiones para labios y nariz) se rasteriza en el espacio UV de la piel y se hornea en las tres texturas de edad. Resultado: sombra de barba de joven, barba corta con bigote de maduro, barba canosa de viejo. Como las texturas ya se funden por edad, la barba crece sola.
 
 ### Visor y Godot
 

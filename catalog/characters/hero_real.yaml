@@ -1,8 +1,10 @@
 # The hero on a realistic MakeHuman/MPFB body (test of public CC0 bases, see
-# docs/poc-base-mpfb.md). Same wounds, prostheses, sword and animations as hero.yaml.
+# docs/poc-base-mpfb.md). Same wounds, prostheses, sockets and animations as hero.yaml.
 # The body comes from assets/bases/human_male.npz: its faces are painted with clothing
 # materials by region and pushed outward; extra garments and props are regular parts.
 id: hero_real
+character: hero
+look: realistic
 body_plan: humanoid
 seed: 7
 
@@ -49,6 +51,13 @@ base:
   finger_curl: 78
   assets: {eyes: eye, eyebrows: hair, hair: hair}
   asset_nodes: {hair: hair}
+
+sockets:
+  # Same sockets as hero.yaml, tuned to this body (items fit every look of the hero).
+  grip_r:   {bone: hand_r, position: [-0.79, 1.442, 0.021]}
+  grip_l:   {bone: hand_l, position: [0.79, 1.442, 0.021]}
+  shield_l: {bone: forearm_l, position: [0.6, 1.51, 0.021], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.48, -0.16], rotation: [90, 30, 0]}
 
 parts:
   # ---------------------------------------------------------------- garments
@@ -169,15 +178,6 @@ parts:
       - [1.00, 0.022, 0.022]
       - [1.15, 0.019, 0.019]
 
-  # ---------------------------------------------------------------- accessories
-  - {id: grip, kind: box, node: sword, material: leather, bone: hand_r,
-     center: [-0.79, 1.442, 0.021], size: [0.028, 0.028, 0.13]}
-  - {id: pommel, kind: ellipsoid, node: sword, material: gold, bone: hand_r,
-     center: [-0.79, 1.442, -0.054], radii: [0.022, 0.022, 0.022], segments: 6, rings: 4}
-  - {id: crossguard, kind: box, node: sword, material: gold, bone: hand_r,
-     center: [-0.79, 1.442, 0.093], size: [0.026, 0.17, 0.026]}
-  - {id: blade, kind: box, node: sword, material: steel, bone: hand_r,
-     center: [-0.79, 1.442, 0.481], size: [0.012, 0.75, 0.055], rot: [90, 0, 0], taper: [0.3, 0.15]}
 
 age:
   mature:
@@ -199,4 +199,3 @@ variants:
   - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
   - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
   - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}
-  - {id: sword, show: [sword], default: true}

@@ -62,3 +62,8 @@ sets:
     pattern: strands
     seed: 3
     size: 256
+  wood:
+    source: ambientcg
+    asset: Wood049
+    size: 512
+    maps: {base_color: Color, normal: NormalGL, roughness: Roughness}

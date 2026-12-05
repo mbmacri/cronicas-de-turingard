@@ -2,6 +2,8 @@
 # riveted mail hauberk, leather gear (docs/poc-personaje-final.md). Large output: the .glb
 # and its textures live in the content store (assets/manifest.json), not in git.
 id: hero_hd
+character: hero
+look: realistic
 body_plan: humanoid
 seed: 7
 storage: store
@@ -11,7 +13,6 @@ materials:
   hair:         {color: "#4a2f1f", roughness: 0.6, textures: hair, alpha: mask, double_sided: true}
   eyebrows:     {color: "#3a2516", roughness: 0.7, textures: eyebrows, alpha: mask, double_sided: true}
   eye:          {color: "#ffffff", roughness: 0.15, textures: eyes}
-  beard:        {color: "#4a2f1f", roughness: 0.8, textures: beard, tile: 0.03}
   gambeson:     {color: "#cdbb93", roughness: 1.0, textures: gambeson, tile: 0.32}
   chainmail:    {color: "#ffffff", roughness: 1.0, metallic: 1.0, textures: chainmail, tile: 0.07,
                  alpha: mask, double_sided: true}
@@ -25,6 +26,13 @@ materials:
   bandage:      {color: "#ddd3bd"}
   scar:         {color: "#a5574c", roughness: 0.6}
   patch:        {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.2}
+
+sockets:
+  # Same sockets as hero.yaml, tuned to this body and its armor (mail over gambeson).
+  grip_r:   {bone: hand_r, position: [-0.79, 1.442, 0.021]}
+  grip_l:   {bone: hand_l, position: [0.79, 1.442, 0.021]}
+  shield_l: {bone: forearm_l, position: [0.6, 1.53, 0.021], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.48, -0.19], rotation: [90, 30, 0]}
 
 base:
   id: human_male_hd
@@ -45,6 +53,21 @@ base:
   asset_nodes: {hair: hair}
   age_textures:
     skin: {young: skin_young, mature: skin_mature, old: skin_old}
+  # The beard is painted into the skin textures and grows with age (stubble -> grey).
+  skin_paint:
+    - id: beard
+      material: skin
+      zone: {center: [0, 1.615, 0.09], radii: [0.085, 0.07, 0.085]}
+      exclude:
+        - {center: [0, 1.638, 0.128], radii: [0.024, 0.009, 0.022]}  # lips
+        - {center: [0, 1.692, 0.142], radii: [0.018, 0.022, 0.028]}  # nose
+      feather: 0.35
+      grain: 0.5
+      seed: 5
+      stages:
+        young: {color: "#241a13", amount: 0.3}
+        mature: {color: "#33271e", amount: 0.88}
+        old: {color: "#b9b4ab", amount: 0.92}
   garments:
     - id: hose
       material: wool
@@ -154,19 +177,6 @@ parts:
       - [-0.36, 0.206, 0.162, 0, 0.030]
   - {id: buckle, kind: box, node: body, material: brass, bone: spine,
      center: [0, 1.0, 0.196], size: [0.056, 0.046, 0.014]}
-  - id: beard
-    kind: ellipsoid
-    node: body
-    material: beard
-    bone: head
-    center: [0, 1.632, 0.074]
-    radii: [0.06, 0.032, 0.066]
-    lat: [-90, 10]
-    segments: 16
-    rings: 6
-    smooth: true
-    jitter: 0.03
-
   # ---------------------------------------------------------------- wounds & prostheses
   - {id: scar_face, kind: box, node: scar_face, material: scar, bone: head,
      center: [-0.044, 1.652, 0.131], size: [0.008, 0.05, 0.014], rot: [0, -30, 18]}
@@ -240,30 +250,18 @@ parts:
       - [1.00, 0.022, 0.022]
       - [1.15, 0.019, 0.019]
 
-  # ---------------------------------------------------------------- sword
-  - {id: grip, kind: box, node: sword, material: leather, bone: hand_r,
-     center: [-0.79, 1.442, 0.021], size: [0.03, 0.03, 0.13]}
-  - {id: pommel, kind: ellipsoid, node: sword, material: brass, bone: hand_r, smooth: true,
-     center: [-0.79, 1.442, -0.056], radii: [0.024, 0.024, 0.024], segments: 10, rings: 6}
-  - {id: crossguard, kind: box, node: sword, material: brass, bone: hand_r,
-     center: [-0.79, 1.442, 0.093], size: [0.026, 0.18, 0.024]}
-  - {id: blade, kind: box, node: sword, material: steel, bone: hand_r,
-     center: [-0.79, 1.442, 0.481], size: [0.01, 0.75, 0.05], rot: [90, 0, 0], taper: [0.35, 0.12]}
 
 age:
   mature:
     - {op: inflate, parts: ["base_body_body", "garment_*_body", gambeson_skirt, hauberk_skirt, belt, buckle],
        center: [0, 1.05, 0.09], radius: 0.22, amount: 0.02, axis_weights: [0.6, 0.2, 1.0]}
-    - {op: scale, parts: [beard], factor: [1.05, 1.45, 1.08], pivot: [0, 1.66, 0.078]}
   old:
     - {op: inflate, parts: ["base_body_body", "garment_*_body", gambeson_skirt, hauberk_skirt, belt, buckle],
        center: [0, 1.02, 0.09], radius: 0.22, amount: 0.028, axis_weights: [0.6, 0.2, 1.0]}
-    - {op: scale, parts: [beard], factor: [1.12, 2.4, 1.18], pivot: [0, 1.66, 0.078]}
     - {op: bend, pivot: [0, 1.12, 0], angle: 9, y_start: 1.12, y_full: 1.5}
   tints:
     hair:     {young: "#4a2f1f", mature: "#7a6a5c", old: "#e4e1da"}
     eyebrows: {young: "#3a2516", mature: "#5e5048", old: "#cfccc5"}
-    beard:    {young: "#4a2f1f", mature: "#7a6a5c", old: "#e4e1da"}
 
 variants:
   - {id: scar_face, show: [scar_face]}
@@ -271,4 +269,3 @@ variants:
   - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
   - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
   - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}
-  - {id: sword, show: [sword], default: true}
