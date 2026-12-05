@@ -3,3 +3,12 @@
 Game data in YAML, validated with Pydantic when loaded: biomes, structures, bestiary, factions, trades, and character and creature definitions.
 
 Identifiers are English keys (for example `biome.pine_forest`). Player-visible names and descriptions live in `../locales/`.
+
+## Parametric models (asset generator)
+
+- `rigs/<body_plan>.yaml`: standard skeleton per body plan (humanoid, quadruped).
+- `animations/<body_plan>.yaml`: animations shared by every model of that body plan.
+- `characters/*.yaml`, `creatures/*.yaml`: parts, materials, age morphs and variants of each model.
+
+The generator (`brain/src/turingard/tools/assets/`) turns them into `assets/models/*.glb`.
+See `docs/poc-assets-parametricos.md`.

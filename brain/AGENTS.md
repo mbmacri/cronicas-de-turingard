@@ -7,3 +7,6 @@ Python package `turingard`: the single source of truth of the game. Read `../AGE
 - Subsystems depend on `core/`, never the other way around. `protocol/` must not import game logic.
 - LLM calls only through `turingard.llm` providers; tests use the fake provider, never a real API.
 - Before finishing: `uv run ruff format . && uv run ruff check . && uv run pyright && uv run pytest`.
+- Assets: edit YAML in `../catalog/`, then `uv sync --group assets` (once, ~1 GB) and
+  `uv run --group assets python -m turingard.tools.assets build` and `preview <id>` to look at
+  the result; commit the regenerated `../assets/models/`. See `../docs/poc-assets-parametricos.md`.

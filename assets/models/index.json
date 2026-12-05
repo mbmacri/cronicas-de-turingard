@@ -1,0 +1,14 @@
+{
+  "models": [
+    {
+      "id": "hero",
+      "file": "hero.glb",
+      "bytes": 329532
+    },
+    {
+      "id": "warg",
+      "file": "warg.glb",
+      "bytes": 200964
+    }
+  ]
+}

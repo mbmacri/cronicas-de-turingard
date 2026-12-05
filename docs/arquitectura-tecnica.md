@@ -248,26 +248,36 @@ docs/           diseño y arquitectura (fuente de verdad)
 ### 16. Assets: diseño y revisión desde el celular
 
 - **Requisito:** el diseño de personajes y criaturas se hace en buena parte desde el celular, por lo que todo asset debe poder visualizarse en un artifact de Claude.
-- **Formato estándar: glTF binario (`.glb`).** Godot lo importa de forma nativa y three.js lo muestra en una página web, incluido un artifact abierto en el celular.
+- **Formato estándar: glTF binario (`.glb`).** Godot lo importa de forma nativa y three.js lo muestra en una página web, incluido un artifact abierto en el celular. **Confirmado** con Godot 4.7.1 en modo headless (ver `docs/poc-assets-parametricos.md`).
 - **Fuentes de assets:**
-  - **Generación paramétrica por código (principal para personajes y criaturas):** cada personaje o criatura se define en un archivo YAML del catálogo (plan corporal, proporciones, partes, colores, accesorios, variantes de edad y heridas). Un generador en Python produce el `.glb`. Todo es texto: los agentes lo editan y lo versionan.
-  - **Kits CC0 estilizados** (por ejemplo, Quaternius y Kenney) como base para estructuras, vegetación, objetos y animaciones.
+  - **Generación paramétrica por código (principal para personajes y criaturas) — confirmada por la PoC:** cada personaje o criatura se define en un archivo YAML del catálogo (plan corporal, partes, materiales, morphs de edad y variantes), validado con Pydantic. Un generador en Python (`turingard.tools.assets`) produce el `.glb`, de forma determinista. Todo es texto: los agentes lo editan y lo versionan.
+    - Piezas: lofts (anillos a lo largo de una cadena de huesos), elipsoides y cajas, con espejado y ruido con semilla.
+    - Geometría, skinning automático y muestreo de animaciones en NumPy puro, testeables sin Blender.
+    - Ensamblado y export con **Blender como módulo de Python (`bpy`)**, en el grupo opcional de dependencias `assets` (no lo instalan `uv sync` ni la CI). También renderiza previews PNG para que un agente revise su trabajo.
+  - **Kits CC0 estilizados** (por ejemplo, Quaternius y Kenney) como base para estructuras, vegetación y objetos.
   - **Generadores 3D por IA externos:** opción a evaluar más adelante, revisando licencia y compatibilidad con el esqueleto y las animaciones.
+- **Esqueletos compartidos por plan corporal** en `catalog/rigs/` (hoy humanoide y cuadrúpedo; el esquema ya admite alado y serpentino). Las animaciones de cada plan están en `catalog/animations/` y sirven para todos sus modelos. Un modelo puede mover articulaciones, pero nunca renombrar ni re-emparentar huesos.
+- **Variantes en un solo `.glb` por personaje:**
+  - **Edad:** dos morph targets (`age_mature`, `age_old`) controlados por un valor continuo de 0 a 1. Canas y tono de piel van como tintes por material que mezcla el cliente.
+  - **Heridas, prótesis y accesorios:** nodos con nombre que se muestran u ocultan. Los grupos son excluyentes (por ejemplo, brazo amputado o mano de hierro).
+  - **Metadatos** en JSON en los *extras* del glTF: en la escena para three.js y en el nodo del rig para Godot, que solo importa extras de nodos.
+  - Los nombres de nodo no pueden repetir nombres de hueso.
+  - La lógica de visibilidad y edad está en el visor y en `tools/assets/godot/turingard_model.gd`.
+- **Peso:** 200–320 KiB por modelo (unos 50–60 KiB comprimidos en git). Se mantiene **sin Git LFS**; un test limita cada modelo a 512 KiB.
 - **Flujo desde el celular:**
   1. El usuario describe o corrige una criatura o un personaje en la conversación.
-  2. Un agente edita su definición YAML y genera el `.glb`.
-  3. Se publica un artifact visor (three.js) para revisarlo: rotar, hacer zoom, ver animaciones y mover controles de variantes (edad, cicatrices, prótesis, amputaciones).
+  2. Un agente edita su definición YAML, genera el `.glb` y revisa la hoja de previews.
+  3. Se publica un artifact visor (three.js, plantilla en `tools/assets/viewer/`) con los `.glb` embebidos en base64. Permite rotar, hacer zoom, ver animaciones y mover controles de variantes.
   4. El usuario itera comentando sobre el artifact.
-- **Galería:** un artifact visor que lista y muestra los `.glb` del repositorio público (vía CDN de jsDelivr, que sirve archivos de GitHub).
-- **Esqueletos compartidos por tipo de cuerpo** (humanoide, cuadrúpedo, alado, serpentino) para reutilizar animaciones entre criaturas y personajes.
-- **Riesgo principal:** el rigging y la animación son la parte más difícil de producir sin un editor 3D. Requiere una PoC.
+- **Galería:** la plantilla tiene un modo que lee `assets/models/index.json` y los `.glb` del repositorio público vía jsDelivr, fijado a un hash de commit. **Cambio:** el CSP de los artifacts bloquea esas descargas, así que funciona en un navegador normal o en GitHub Pages, no dentro de un artifact. Dentro de un artifact, la galería es el modo revisión con todos los modelos embebidos.
+- **Riesgo principal (rigging y animación sin editor 3D): mitigado.** La PoC generó esqueleto, skinning y animaciones (reposo, caminar, atacar) con calidad aceptable para low-poly. Lo que queda más trabajoso es escribir poses complejas a mano. Próximo paso: definir poses por direcciones objetivo en lugar de ángulos.
 
 ## Pendientes
 
 - Detalle de los mensajes del protocolo (lista completa de eventos, solicitudes, comandos y sus campos).
 - PoC de combate: validar el intercambio de eventos entre Godot y Python y el combate abstracto en modo headless.
 - PoC de ríos continuos entre regiones.
-- PoC de assets paramétricos: definición YAML → `.glb` con esqueleto y animación → visor en artifact desde el celular.
+- Assets paramétricos, después de la PoC (hecha, ver `docs/poc-assets-parametricos.md`): poses por objetivos, más animaciones, esqueletos alado y serpentino, galería en GitHub Pages.
 - Modelo de datos del canon, la crónica jerárquica, la memoria por NPC y el diario (SQLite).
 - Clasificador de preguntas para revelar fragmentos ocultos.
 - Validación de acciones de la IA contra fichas y catálogo.

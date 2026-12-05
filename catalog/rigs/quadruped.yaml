@@ -1,0 +1,32 @@
+# Standard quadruped skeleton (wolves, wargs, bears, boars, horses...). Digitigrade legs
+# with four segments each. Meters, +Y up, facing +Z, model's left = +X.
+# Leg suffixes: fl/fr = front left/right, bl/br = back left/right.
+# Models may move joints (catalog `joints:`), never rename or re-parent bones.
+body_plan: quadruped
+bones:
+  - {name: root,          parent: null,          head: [0, 0, 0],             tail: [0, 0, 0.3]}
+  - {name: hips,          parent: root,          head: [0, 0.92, -0.42],      tail: [0, 0.95, -0.10]}
+  - {name: spine,         parent: hips,          head: [0, 0.95, -0.10],      tail: [0, 0.98, 0.22]}
+  - {name: chest,         parent: spine,         head: [0, 0.98, 0.22],       tail: [0, 1.00, 0.45]}
+  - {name: neck,          parent: chest,         head: [0, 1.00, 0.45],       tail: [0, 1.15, 0.68]}
+  - {name: head,          parent: neck,          head: [0, 1.15, 0.68],       tail: [0, 1.08, 1.05]}
+  - {name: jaw,           parent: head,          head: [0, 1.06, 0.74],       tail: [0, 1.00, 1.00]}
+  - {name: tail_1,        parent: hips,          head: [0, 0.95, -0.50],      tail: [0, 0.88, -0.78]}
+  - {name: tail_2,        parent: tail_1,        head: [0, 0.88, -0.78],      tail: [0, 0.76, -1.00]}
+  - {name: tail_3,        parent: tail_2,        head: [0, 0.76, -1.00],      tail: [0, 0.62, -1.18]}
+  - {name: upperleg_fl,   parent: chest,         head: [0.16, 0.92, 0.32],    tail: [0.16, 0.55, 0.36]}
+  - {name: lowerleg_fl,   parent: upperleg_fl,   head: [0.16, 0.55, 0.36],    tail: [0.16, 0.20, 0.34]}
+  - {name: foot_fl,       parent: lowerleg_fl,   head: [0.16, 0.20, 0.34],    tail: [0.16, 0.05, 0.38]}
+  - {name: paw_fl,        parent: foot_fl,       head: [0.16, 0.05, 0.38],    tail: [0.16, 0.02, 0.48]}
+  - {name: upperleg_fr,   parent: chest,         head: [-0.16, 0.92, 0.32],   tail: [-0.16, 0.55, 0.36]}
+  - {name: lowerleg_fr,   parent: upperleg_fr,   head: [-0.16, 0.55, 0.36],   tail: [-0.16, 0.20, 0.34]}
+  - {name: foot_fr,       parent: lowerleg_fr,   head: [-0.16, 0.20, 0.34],   tail: [-0.16, 0.05, 0.38]}
+  - {name: paw_fr,        parent: foot_fr,       head: [-0.16, 0.05, 0.38],   tail: [-0.16, 0.02, 0.48]}
+  - {name: upperleg_bl,   parent: hips,          head: [0.15, 0.90, -0.42],   tail: [0.15, 0.56, -0.28]}
+  - {name: lowerleg_bl,   parent: upperleg_bl,   head: [0.15, 0.56, -0.28],   tail: [0.15, 0.28, -0.48]}
+  - {name: foot_bl,       parent: lowerleg_bl,   head: [0.15, 0.28, -0.48],   tail: [0.15, 0.05, -0.42]}
+  - {name: paw_bl,        parent: foot_bl,       head: [0.15, 0.05, -0.42],   tail: [0.15, 0.02, -0.32]}
+  - {name: upperleg_br,   parent: hips,          head: [-0.15, 0.90, -0.42],  tail: [-0.15, 0.56, -0.28]}
+  - {name: lowerleg_br,   parent: upperleg_br,   head: [-0.15, 0.56, -0.28],  tail: [-0.15, 0.28, -0.48]}
+  - {name: foot_br,       parent: lowerleg_br,   head: [-0.15, 0.28, -0.48],  tail: [-0.15, 0.05, -0.42]}
+  - {name: paw_br,        parent: foot_br,       head: [-0.15, 0.05, -0.42],  tail: [-0.15, 0.02, -0.32]}
