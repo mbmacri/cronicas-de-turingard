@@ -264,6 +264,7 @@ docs/           diseño y arquitectura (fuente de verdad)
   - **Metadatos** en JSON en los *extras* del glTF: en la escena para three.js y en el nodo del rig para Godot, que solo importa extras de nodos.
   - Los nombres de nodo no pueden repetir nombres de hueso.
   - La lógica de visibilidad y edad está en el visor y en `tools/assets/godot/turingard_model.gd`.
+- **Archivos grandes fuera de git (decidido):** un almacén por contenido. En git va `assets/manifest.json` (nombre lógico → sha256) y los bytes van a un almacén con claves `sha256/<2>/<hash>`: hoy una carpeta local, en desarrollo un bucket de **Amazon S3** con las mismas claves, servido por CDN. Sin Git LFS. Ver `docs/poc-personaje-final.md`.
 - **Peso:** 200–320 KiB por modelo (unos 50–60 KiB comprimidos en git). Se mantiene **sin Git LFS**; un test limita cada modelo a 512 KiB.
 - **Flujo desde el celular:**
   1. El usuario describe o corrige una criatura o un personaje en la conversación.
@@ -279,6 +280,7 @@ docs/           diseño y arquitectura (fuente de verdad)
 - PoC de combate: validar el intercambio de eventos entre Godot y Python y el combate abstracto en modo headless.
 - PoC de ríos continuos entre regiones.
 - Assets paramétricos, después de la PoC (hecha, ver `docs/poc-assets-parametricos.md`): poses por objetivos, más animaciones, esqueletos alado y serpentino, galería en GitHub Pages.
+- Dirección de arte: estilizado o semirrealista. El personaje con aspecto final (`docs/poc-personaje-final.md`) sirve de referencia. Almacén S3 para assets grandes.
 - Modelo de datos del canon, la crónica jerárquica, la memoria por NPC y el diario (SQLite).
 - Clasificador de preguntas para revelar fragmentos ocultos.
 - Validación de acciones de la IA contra fichas y catálogo.

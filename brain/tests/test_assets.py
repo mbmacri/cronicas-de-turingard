@@ -26,19 +26,36 @@ from turingard.tools.assets.build import (
 )
 from turingard.tools.assets.geometry import build_geometry, build_piece, euler_matrix
 from turingard.tools.assets.glb import read_glb
-from turingard.tools.assets.schema import AGE_MORPHS, LoftPart, ModelDef
+from turingard.tools.assets.schema import AGE_MORPHS, LoftPart, ModelDef, Quilting
+from turingard.tools.assets.store import AssetStore, object_key
+from turingard.tools.assets.textures import quilting_maps, strands_maps
 from turingard.tools.assets.viewer import gallery_html, review_html
 
 ROOT = find_repo_root(Path(__file__))
 CATALOG = ROOT / "catalog"
 MODELS_DIR = ROOT / "assets" / "models"
-MODELS = list_models(CATALOG)
+ALL_MODELS = list_models(CATALOG)
+
+
+def _inputs_available(model_id: str) -> bool:
+    """Models whose inputs live in the content store (large bases, textures) can only be
+    built where that store exists; CI checks them through the manifest instead."""
+    try:
+        prepare(CATALOG, model_id)
+    except (FileNotFoundError, KeyError):
+        return False
+    return True
+
+
+MODELS = [m for m in ALL_MODELS if _inputs_available(m)]
+GIT_MODELS = [m for m in ALL_MODELS if load_model(CATALOG, m).storage == "git"]
 EXPECTED_ANIMS = ["idle", "walk", "attack"]
 SIZE_BUDGET = 512 * 1024  # bytes per model; the repository does not use Git LFS
 
 
 def test_catalog_has_the_poc_models() -> None:
-    assert {"hero", "warg"} <= set(MODELS)
+    assert {"hero", "warg", "hero_real"} <= set(MODELS)
+    assert "hero_hd" in ALL_MODELS
 
 
 @pytest.mark.parametrize("model_id", MODELS)
@@ -148,7 +165,7 @@ def test_convex_primitives_have_outward_normals(model_id: str) -> None:
             assert float(normal @ (p.mean(axis=0) - center)) > 0, (part.id, f)
 
 
-@pytest.mark.parametrize("model_id", MODELS)
+@pytest.mark.parametrize("model_id", GIT_MODELS)
 def test_node_names_never_clash_with_bones(model_id: str) -> None:
     glb = read_glb(MODELS_DIR / f"{model_id}.glb")
     names = glb.node_names()
@@ -241,10 +258,68 @@ def test_hero_real_splits_limbs_into_variant_nodes() -> None:
     assert {"body", "arm_lower_l", "arm_hand_l", "leg_lower_r", "eye_l", "eye_r", "hair"} <= nodes
 
 
+# --------------------------------------------------------------------------- content store
+
+
+def test_store_round_trip_and_manifest(tmp_path: Path) -> None:
+    store = AssetStore(tmp_path, tmp_path / "store")
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"chainmail")
+    entry = store.put("textures/x/base_color.png", src)
+    assert store.resolve("textures/x/base_color.png").read_bytes() == b"chainmail"
+    assert (tmp_path / "store" / object_key(entry.sha256)).exists()
+    assert object_key(entry.sha256).startswith(f"sha256/{entry.sha256[:2]}/")
+    named = store.named("textures/x/base_color.png")
+    assert named.suffix == ".png" and named.read_bytes() == b"chainmail"
+    out = store.export(["textures/x/base_color.png"], tmp_path / "out")
+    assert out[0] == tmp_path / "out" / "textures/x/base_color.png"
+
+
+def test_store_detects_missing_objects(tmp_path: Path) -> None:
+    store = AssetStore(tmp_path, tmp_path / "store")
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"x")
+    store.put("models/m.glb", src)
+    other = AssetStore(tmp_path, tmp_path / "empty")  # same manifest, empty store
+    with pytest.raises(FileNotFoundError):
+        other.resolve("models/m.glb")
+
+
+def test_committed_manifest_lists_the_final_look_assets() -> None:
+    manifest = AssetStore(ROOT).manifest()
+    assert "models/hero_hd.glb" in manifest
+    assert "bases/human_male_hd.npz" in manifest
+    for stage in ("young", "mature", "old"):
+        assert f"textures/skin_{stage}/base_color.jpg" in manifest
+
+
+def test_procedural_textures_are_deterministic_and_tileable() -> None:
+    a, _ = strands_maps(64, seed=3)
+    b, _ = strands_maps(64, seed=3)
+    c, _ = strands_maps(64, seed=4)
+    assert np.array_equal(a, b) and not np.array_equal(a, c)
+    slope, shade = quilting_maps(64, Quilting(lines=4))
+    assert np.allclose(shade[:, :16], shade[:, 16:32])  # repeats every channel
+    assert slope.shape == (64, 64)
+
+
+@pytest.mark.skipif("hero_hd" not in MODELS, reason="needs the local content store")
+def test_hero_hd_garments_cover_and_split_like_the_body() -> None:
+    inp = prepare(CATALOG, "hero_hd")
+    nodes = {n.name: n for n in inp.geometry.nodes}
+    body_mats = set(nodes["body"].face_material)
+    assert {"gambeson", "chainmail", "skin"} <= body_mats
+    assert "leather" in set(nodes["arm_hand_l"].face_material)  # gloves follow the hand
+    assert "leather_dark" in set(nodes["leg_lower_r"].face_material)  # boots follow the leg
+    uvs = nodes["body"].face_uvs
+    assert uvs is not None and any(abs(u) > 1.0 for f in uvs for u, _ in f)  # tiling
+    assert "textures" in inp.meta["age"]  # type: ignore[operator]
+
+
 # --------------------------------------------------------------------------- committed .glb
 
 
-@pytest.mark.parametrize("model_id", MODELS)
+@pytest.mark.parametrize("model_id", GIT_MODELS)
 def test_committed_glb_has_bones_animations_and_variants(model_id: str) -> None:
     path = MODELS_DIR / f"{model_id}.glb"
     assert path.exists(), f"run the generator: {model_id}.glb is missing"
@@ -308,5 +383,8 @@ def test_generator_is_byte_deterministic_and_assets_are_fresh(
     (first,) = cmd_build([model_id], ROOT, tmp_path / "a")
     (second,) = cmd_build([model_id], ROOT, tmp_path / "b")
     assert first.read_bytes() == second.read_bytes()
-    committed = MODELS_DIR / f"{model_id}.glb"
-    assert first.read_bytes() == committed.read_bytes(), "assets/models is stale: rebuild it"
+    if load_model(CATALOG, model_id).storage == "store":
+        committed = AssetStore(ROOT).resolve(f"models/{model_id}.glb")
+    else:
+        committed = MODELS_DIR / f"{model_id}.glb"
+    assert first.read_bytes() == committed.read_bytes(), "generated asset is stale: rebuild it"

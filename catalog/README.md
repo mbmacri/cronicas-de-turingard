@@ -14,3 +14,5 @@ Identifiers are English keys (for example `biome.pine_forest`). Player-visible n
 
 The generator (`brain/src/turingard/tools/assets/`) turns them into `assets/models/*.glb`.
 See `docs/poc-assets-parametricos.md`.
+- `textures.yaml`: CC0 texture sets (ambientCG, MakeHuman, procedural); `fetch-textures` prepares
+  them into the content store listed in `assets/manifest.json`.

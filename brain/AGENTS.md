@@ -10,3 +10,5 @@ Python package `turingard`: the single source of truth of the game. Read `../AGE
 - Assets: edit YAML in `../catalog/`, then `uv sync --group assets` (once, ~1 GB) and
   `uv run --group assets python -m turingard.tools.assets build` and `preview <id>` to look at
   the result; commit the regenerated `../assets/models/`. See `../docs/poc-assets-parametricos.md`.
+- Large assets (HD models, textures, big bases) are not committed: they live in the content
+  store (`assets/manifest.json` + `.asset-store/`, S3 later). See `../docs/poc-personaje-final.md`.

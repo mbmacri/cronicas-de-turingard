@@ -107,7 +107,7 @@ const GALLERY = "__TURINGARD_GALLERY__";
 
 const LABELS = {idle:'Reposo', walk:'Caminar', attack:'Atacar', scar_face:'Cicatriz', eye_lost:'Ojo perdido',
   arm_amputated:'Brazo amputado', iron_hand:'Mano de hierro', peg_leg:'Pata de palo', sword:'Espada',
-  left_arm:'Brazo izquierdo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', hero_real:'Héroe realista', warg:'Huargo'};
+  left_arm:'Brazo izquierdo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', hero_real:'Héroe realista', hero_hd:'Héroe final', warg:'Huargo'};
 const label = id => LABELS[id] || id.replace(/_/g,' ').replace(/^./, c => c.toUpperCase());
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,9 +125,18 @@ controls.screenSpacePanning = true;
 controls.maxPolarAngle = Math.PI * 0.55;
 // A small baked studio environment so metals (steel, iron, gold) read as metal.
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.6;
+scene.environmentIntensity = 1.0;
 scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x3a3020, 1.1));
 const key = new THREE.DirectionalLight(0xfff2dd, 2.4); key.position.set(2, 4, 3); scene.add(key);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.bias = -0.002;
+key.shadow.normalBias = 0.04;
+Object.assign(key.shadow.camera, {left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 1, far: 12});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({opacity: 0.35}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
 const rim = new THREE.DirectionalLight(0x9fc4ff, 1.2); rim.position.set(-3, 2.5, -3); scene.add(rim);
 
 // Floor: a soft lit disc and a contact shadow, both from one canvas gradient.
@@ -157,7 +166,13 @@ function b64ToBuffer(b64) {
 
 async function fetchModel(id) {
   if (cache[id]) return cache[id];
-  if (MODELS[id]) return (cache[id] = b64ToBuffer(MODELS[id]));
+  const entry = MODELS[id];
+  if (entry && typeof entry === 'object') {  // linked file beside the page (large models)
+    const res = await fetch(entry.url);
+    if (!res.ok) throw new Error(entry.url + ': HTTP ' + res.status);
+    return (cache[id] = await res.arrayBuffer());
+  }
+  if (entry) return (cache[id] = b64ToBuffer(entry));
   const res = await fetch(GALLERY.base + id + '.glb');
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return (cache[id] = await res.arrayBuffer());
@@ -185,6 +200,7 @@ async function load(id) {
     root.traverse(o => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
+      o.castShadow = true;
       meshes.push(o);
       tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
       for (const m of [].concat(o.material)) (tintMats[m.name] ||= new Set()).add(m);
@@ -200,7 +216,8 @@ async function load(id) {
     const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     const state = {};
     for (const v of meta.variants || []) state[v.id] = !!v.default;
-    current = {id, root, meta, mixer, actions, meshes, tintMats, state, loopName:null, bytes:buf.byteLength, tris, size, center};
+    current = {id, root, meta, mixer, actions, meshes, tintMats, state, loopName:null, bytes:buf.byteLength, tris, size, center, ageUniforms:[]};
+    await setupAgeTextures(current);
     scene.add(root);
     const r = Math.max(size.x, size.z) * 0.9 + 0.3;
     floor.scale.setScalar(r * 1.6); shadow.scale.set(size.x * 0.75 + 0.15, size.z * 0.75 + 0.15, 1);
@@ -239,8 +256,38 @@ function play(name) {
   document.querySelectorAll('#anims button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === name));
 }
 
+// Age textures (e.g. skin young -> mature -> old): blend three base color maps in the
+// shader. Mirror in Godot with a ShaderMaterial taking the same three textures.
+async function setupAgeTextures(model) {
+  const spec = model.meta.age && model.meta.age.textures;
+  if (!spec) return;
+  const loader = new THREE.TextureLoader();
+  const load = url => new Promise((ok, fail) => loader.load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, fail));
+  for (const [matName, stages] of Object.entries(spec)) {
+    let maps;
+    try { maps = await Promise.all(['young', 'mature', 'old'].map(s => load(stages[s]))); }
+    catch (err) { console.warn('age textures unavailable', err); continue; }
+    for (const m of model.tintMats[matName] || []) {
+      const uniforms = {ageMature: {value: maps[1]}, ageOld: {value: maps[2]}, ageValue: {value: 0}};
+      model.ageUniforms.push(uniforms.ageValue);
+      m.onBeforeCompile = shader => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D ageMature; uniform sampler2D ageOld; uniform float ageValue;')
+          .replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 cY = texture2D(map, vMapUv), cM = texture2D(ageMature, vMapUv), cO = texture2D(ageOld, vMapUv);
+  vec4 sampledDiffuseColor = ageValue <= 0.5 ? mix(cY, cM, ageValue * 2.0) : mix(cM, cO, ageValue * 2.0 - 1.0);
+  diffuseColor *= sampledDiffuseColor;
+#endif`);
+      };
+      m.needsUpdate = true;
+    }
+  }
+}
+
 function applyAge() {
   if (!current) return;
+  for (const u of current.ageUniforms) u.value = age;
   const mature = age <= 0.5 ? 2 * age : 2 - 2 * age, old = age <= 0.5 ? 0 : 2 * age - 1;
   for (const m of current.meshes) {
     const d = m.morphTargetDictionary; if (!d) continue;

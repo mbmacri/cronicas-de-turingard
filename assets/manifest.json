@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "files": {
+    "bases/human_male_hd.npz": {
+      "sha256": "ed887f5d4d97ebef121a7fe9905507c05022de923ec4313f9c2c253fc658d3dc",
+      "bytes": 921408
+    },
+    "models/hero_hd.glb": {
+      "sha256": "8c1334dce29fceeafaf06031ef0ef43684082de2fe918455346d7e61d4317161",
+      "bytes": 3613312
+    },
+    "textures/beard/base_color.jpg": {
+      "sha256": "5293bef86c1542e09c578cc2e1d1df53c0a5f1d77fc7b761d3ea821d3afb8b02",
+      "bytes": 13638
+    },
+    "textures/beard/normal.jpg": {
+      "sha256": "53eff44c1a3991d7320b1b17954a4039f89fa319d3f541dfcda5522490ac3892",
+      "bytes": 14406
+    },
+    "textures/chainmail/base_color.png": {
+      "sha256": "fa2676363c756f87f46ef4488f320a19ad59f376c5d24ee899ab023c92efbd9c",
+      "bytes": 563559
+    },
+    "textures/chainmail/metallic.jpg": {
+      "sha256": "5fec33fa8fed31ba06ed18fb774a9c6e458e823432444fde5e735587a590e77e",
+      "bytes": 29392
+    },
+    "textures/chainmail/metallic_roughness.jpg": {
+      "sha256": "27d390e255580dc6f245a54c034b1f3f921640a2477e0356ae9728f3554e15c6",
+      "bytes": 22666
+    },
+    "textures/chainmail/normal.jpg": {
+      "sha256": "2c5c26e79901a7a611b84f83183b61c938c2c3e7377e1f8f1655d60a74c814d3",
+      "bytes": 80735
+    },
+    "textures/chainmail/roughness.jpg": {
+      "sha256": "ab7ce479bc79b9bb0f26152e484fcbea89ac565c5ec7c6833fd26d7c418831ef",
+      "bytes": 53789
+    },
+    "textures/eyebrows/base_color.png": {
+      "sha256": "826bafc8b870e2fb50fdd566f315f508d06849c019e9972b5f4bdc75d899e29f",
+      "bytes": 15531
+    },
+    "textures/eyes/base_color.png": {
+      "sha256": "9c4029d3abcd90ea51b551012a672173e90052360a493c5a98b63810b0bbdbf7",
+      "bytes": 58128
+    },
+    "textures/gambeson/base_color.jpg": {
+      "sha256": "258bda39d9fb985f2f9b8206ab25fb0da1ac9786be96b573124bb76e4699a8f6",
+      "bytes": 39214
+    },
+    "textures/gambeson/metallic_roughness.jpg": {
+      "sha256": "ccfdbb5ef5e4015a4296150de33ee9401d5a126a59e6453582c79c5458ecce8b",
+      "bytes": 21466
+    },
+    "textures/gambeson/normal.jpg": {
+      "sha256": "77d777ff79edacfa0e89f102ce462a877e609b0c5cf4b3beba0fc9b87381c55a",
+      "bytes": 33056
+    },
+    "textures/gambeson/roughness.jpg": {
+      "sha256": "a4e16813dd70c5e6715992bf4413a4b7eca1c3c9853a615e901b55408eed73fb",
+      "bytes": 30146
+    },
+    "textures/hair/base_color.png": {
+      "sha256": "47fd3f0a0f9153c9365ecebed7e7bcf651d9d6c40c1f358dd1550df65d165c98",
+      "bytes": 513964
+    },
+    "textures/hair/normal.jpg": {
+      "sha256": "3cf146805293581e92334fcd94634175a029e56af4c1b362662ec8a7c3399af2",
+      "bytes": 63231
+    },
+    "textures/leather/base_color.jpg": {
+      "sha256": "d00aa9813eecfd56fa11486e87f345871b854779fdae485e5ade9703ab3b8902",
+      "bytes": 48617
+    },
+    "textures/leather/metallic_roughness.jpg": {
+      "sha256": "5b1d982784478fa8702fe0c8605dd60ef2a37c9094bcb9c21f8a09a6308da5e9",
+      "bytes": 91771
+    },
+    "textures/leather/normal.jpg": {
+      "sha256": "0e2da359f0be0524ac3b16620becae21aa6b95e415ad3667f7b9073130fbcd50",
+      "bytes": 25329
+    },
+    "textures/leather/roughness.jpg": {
+      "sha256": "0d65724a21329c48f0ec8b326a956ceb25fb7f515b4b13795d7b42a0e5071348",
+      "bytes": 110839
+    },
+    "textures/skin_mature/base_color.jpg": {
+      "sha256": "b751d4473a32e35907668a0e38cfe044adceaf7feccffd64d05bead037f6b3c1",
+      "bytes": 117316
+    },
+    "textures/skin_old/base_color.jpg": {
+      "sha256": "e277a90d2a03ff7bf0719eebbe12cc957fa33f341e574d893c7608d8169b8722",
+      "bytes": 163573
+    },
+    "textures/skin_young/base_color.jpg": {
+      "sha256": "2452de5458fa3edd3d9886724bec7f6a0973293944d6d621b32e3240bf751b17",
+      "bytes": 118818
+    },
+    "textures/steel/base_color.jpg": {
+      "sha256": "7e2f1f2f0a24d398c360db2738f12cfa656d0fcdd7032f32df50d50b05b305e8",
+      "bytes": 9812
+    },
+    "textures/steel/metallic.jpg": {
+      "sha256": "a0b0bb627149391bcb19c520b3a386e28660cf8cf52daa7ca0768a945da9e621",
+      "bytes": 1206
+    },
+    "textures/steel/metallic_roughness.jpg": {
+      "sha256": "11f3d493ba22cf1023520c9d4212fbc882796d93417d8dca98aa55c333f26719",
+      "bytes": 1987
+    },
+    "textures/steel/normal.jpg": {
+      "sha256": "e18dc09e136d3e5b521184d5b15f5362d2ea3ce20caff07f4fb0a333070184c6",
+      "bytes": 1922
+    },
+    "textures/steel/roughness.jpg": {
+      "sha256": "1074a05de21700df20be0bbc6c78e3b1590334198034341d399478ee371c0c7e",
+      "bytes": 8537
+    },
+    "textures/wool/base_color.jpg": {
+      "sha256": "4511c58f985347b09957f45247ec9e87c99af9ab5ff35dda8a05a2cb0be6138a",
+      "bytes": 40115
+    },
+    "textures/wool/metallic_roughness.jpg": {
+      "sha256": "ccfdbb5ef5e4015a4296150de33ee9401d5a126a59e6453582c79c5458ecce8b",
+      "bytes": 21466
+    },
+    "textures/wool/normal.jpg": {
+      "sha256": "d528b0684fd2644fc9990d4f50daef08f7d6950c827ea5ad806fd16ce76ec1ed",
+      "bytes": 27461
+    },
+    "textures/wool/roughness.jpg": {
+      "sha256": "a4e16813dd70c5e6715992bf4413a4b7eca1c3c9853a615e901b55408eed73fb",
+      "bytes": 30146
+    }
+  }
+}

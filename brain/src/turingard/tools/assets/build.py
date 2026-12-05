@@ -11,7 +11,15 @@ import yaml
 from turingard.tools.assets.animation import SampledAnimation, sample_all
 from turingard.tools.assets.base_mesh import BaseData, load_base
 from turingard.tools.assets.geometry import BuiltGeometry, build_geometry
-from turingard.tools.assets.schema import AGE_MORPHS, AnimationSet, BaseRecipe, ModelDef, Rig
+from turingard.tools.assets.schema import (
+    AGE_MORPHS,
+    AnimationSet,
+    BaseRecipe,
+    ModelDef,
+    Rig,
+    TextureCatalog,
+)
+from turingard.tools.assets.store import AssetStore
 
 META_FORMAT = 1
 MODEL_DIRS = ("characters", "creatures")
@@ -43,8 +51,30 @@ def load_base_recipe(catalog: Path, base_id: str) -> BaseRecipe:
 
 
 def base_path(catalog: Path, base_id: str) -> Path:
-    """Extracted base meshes live beside the generated models (assets/bases/)."""
+    """Extracted base meshes in git live beside the generated models (assets/bases/)."""
     return catalog.parent / "assets" / "bases" / f"{base_id}.npz"
+
+
+def base_store_name(base_id: str) -> str:
+    return f"bases/{base_id}.npz"
+
+
+def resolve_base(catalog: Path, base_id: str) -> Path:
+    """A base mesh from git (assets/bases/) or, if it is large, from the content store."""
+    path = base_path(catalog, base_id)
+    if path.exists():
+        return path
+    store = AssetStore(catalog.parent)
+    if store.has(base_store_name(base_id)):
+        return store.resolve(base_store_name(base_id))
+    raise FileNotFoundError(f"base mesh {base_id!r} not found: run `extract-base {base_id}`")
+
+
+def load_texture_catalog(catalog: Path) -> TextureCatalog:
+    path = catalog / "textures.yaml"
+    if not path.exists():
+        return TextureCatalog(sets={})
+    return TextureCatalog.model_validate(_load_yaml(path))
 
 
 def model_path(catalog: Path, model_id: str) -> Path:
@@ -71,6 +101,39 @@ class BuildInput:
     geometry: BuiltGeometry
     animations: list[SampledAnimation]
     meta: dict[str, object]
+    textures: dict[str, dict[str, Path]]
+    """material -> role -> prepared image (from the content store)."""
+    extra_files: list[str]
+    """Store files the model needs beside the .glb (e.g. age skin textures)."""
+
+
+def resolve_textures(
+    catalog: Path, model: ModelDef
+) -> tuple[dict[str, dict[str, Path]], dict[str, dict[str, str]]]:
+    """Material texture files and, for age blending, stage -> base color store names."""
+    textured = {n: m.textures for n, m in model.materials.items() if m.textures}
+    age_textures = model.base.age_textures if model.base else {}
+    if not textured and not age_textures:
+        return {}, {}
+    from turingard.tools.assets.textures import set_map_names
+
+    sets = load_texture_catalog(catalog).sets
+    store = AssetStore(catalog.parent)
+    files: dict[str, dict[str, Path]] = {}
+    for material, set_id in textured.items():
+        if set_id not in sets:
+            raise ValueError(f"material {material!r}: unknown texture set {set_id!r}")
+        files[material] = {
+            role: store.named(name)
+            for role, name in set_map_names(set_id, sets[set_id], store).items()
+        }
+    stages: dict[str, dict[str, str]] = {}
+    for material, by_stage in age_textures.items():
+        stages[material] = {
+            stage: set_map_names(set_id, sets[set_id], store)["base_color"]
+            for stage, set_id in by_stage.items()
+        }
+    return files, stages
 
 
 def build_meta(model: ModelDef, geo: BuiltGeometry, anim_set: AnimationSet) -> dict[str, object]:
@@ -135,10 +198,15 @@ def prepare(catalog: Path, model_id: str) -> BuildInput:
     anim_set = load_animation_set(catalog, model.body_plan)
     base: BaseData | None = None
     if model.base is not None:
-        path = base_path(catalog, model.base.id)
-        if not path.exists():
-            raise FileNotFoundError(f"{path} is missing: run `extract-base {model.base.id}`")
-        base = load_base(path)
+        base = load_base(resolve_base(catalog, model.base.id))
     geo = build_geometry(model, rig, base)
     anims = sample_all(anim_set, rig)
-    return BuildInput(model, rig, anim_set, geo, anims, build_meta(model, geo, anim_set))
+    textures, age_textures = resolve_textures(catalog, model)
+    meta = build_meta(model, geo, anim_set)
+    extra: list[str] = []
+    if age_textures:
+        age = meta["age"]
+        if isinstance(age, dict):
+            age["textures"] = age_textures
+        extra = sorted({n for by_stage in age_textures.values() for n in by_stage.values()})
+    return BuildInput(model, rig, anim_set, geo, anims, meta, textures, extra)

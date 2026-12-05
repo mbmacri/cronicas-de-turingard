@@ -59,19 +59,33 @@ def _paths(root: Path | None) -> tuple[Path, Path]:
 
 
 def cmd_build(ids: list[str], root: Path | None, out_dir: Path | None) -> list[Path]:
+    import tempfile
+
     from turingard.tools.assets.blender_backend import assemble_scene, export_glb
+    from turingard.tools.assets.store import AssetStore
 
     catalog, models_dir = _paths(root)
     target = out_dir or models_dir
     written: list[Path] = []
     for model_id in ids or list_models(catalog):
         inp = prepare(catalog, model_id)
-        assemble_scene(inp.model, inp.geometry, inp.animations, inp.meta, inp.anim_set.fps)
+        assemble_scene(
+            inp.model, inp.geometry, inp.animations, inp.meta, inp.anim_set.fps, inp.textures
+        )
+        if inp.model.storage == "store" and out_dir is None:
+            store = AssetStore(catalog.parent)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / f"{model_id}.glb"
+                export_glb(path, texcoords=bool(inp.textures))
+                entry = store.put(f"models/{model_id}.glb", path)
+            print(f"store:models/{model_id}.glb  {entry.bytes / 1024:.1f} KiB  {entry.sha256[:12]}")
+            written.append(store.resolve(f"models/{model_id}.glb"))
+            continue
         path = target / f"{model_id}.glb"
-        export_glb(path)
+        export_glb(path, texcoords=bool(inp.textures))
         written.append(path)
         print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
-    write_manifest(target)
+    write_manifest(models_dir)
     return written
 
 
@@ -91,7 +105,9 @@ def cmd_preview(model_id: str, root: Path | None, out: Path | None) -> Path:
 
     catalog, _ = _paths(root)
     inp = prepare(catalog, model_id)
-    arm, objs = assemble_scene(inp.model, inp.geometry, inp.animations, inp.meta, inp.anim_set.fps)
+    arm, objs = assemble_scene(
+        inp.model, inp.geometry, inp.animations, inp.meta, inp.anim_set.fps, inp.textures
+    )
     defaults = {v.id for v in inp.model.variants if v.default}
     shots: list[dict[str, Any]] = []
     for shot in DEFAULT_SHOTS[inp.model.body_plan]:
@@ -105,22 +121,73 @@ def cmd_preview(model_id: str, root: Path | None, out: Path | None) -> Path:
     return path
 
 
-def cmd_viewer(ids: list[str], root: Path | None, out: Path) -> Path:
-    _, models_dir = _paths(root)
-    files = [models_dir / f"{i}.glb" for i in ids] if ids else sorted(models_dir.glob("*.glb"))
-    out.write_text(review_html(files), encoding="utf-8")
+def cmd_viewer(
+    ids: list[str], root: Path | None, out: Path, linked: list[str], embed_linked: bool = False
+) -> Path:
+    """Write the review viewer. ``linked`` models come from the content store: copied
+    beside the page (or embedded, where the host cannot serve .glb files), together with
+    the files their metadata needs (age textures)."""
+    from turingard.tools.assets.build import prepare
+    from turingard.tools.assets.store import AssetStore
+
+    catalog, models_dir = _paths(root)
+    files = (
+        [models_dir / f"{i}.glb" for i in ids]
+        if ids or linked
+        else sorted(models_dir.glob("*.glb"))
+    )
+    urls: dict[str, str] = {}
+    embedded: dict[str, Path] = {}
+    if linked:
+        store = AssetStore(catalog.parent)
+        for model_id in linked:
+            name = f"models/{model_id}.glb"
+            store.export(prepare(catalog, model_id).extra_files, out.parent)
+            if embed_linked:
+                embedded[model_id] = store.resolve(name)
+            else:
+                store.export([name], out.parent)
+                urls[model_id] = name
+    out.write_text(review_html(files, urls, embedded), encoding="utf-8")
     print(f"{out}  {out.stat().st_size / 1024:.1f} KiB")
     return out
 
 
 def cmd_extract_base(base_id: str, root: Path | None) -> Path:
-    from turingard.tools.assets.build import base_path, load_base_recipe
+    import tempfile
+
+    from turingard.tools.assets.build import base_path, base_store_name, load_base_recipe
     from turingard.tools.assets.mpfb_extract import extract
+    from turingard.tools.assets.store import AssetStore
 
     catalog, _ = _paths(root)
-    path = extract(load_base_recipe(catalog, base_id), base_path(catalog, base_id))
-    print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
-    return path
+    recipe = load_base_recipe(catalog, base_id)
+    if recipe.storage == "git":
+        path = extract(recipe, base_path(catalog, base_id))
+        print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
+        return path
+    store = AssetStore(catalog.parent)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = extract(recipe, Path(tmp) / f"{base_id}.npz")
+        entry = store.put(base_store_name(base_id), path)
+    print(f"store:{base_store_name(base_id)}  {entry.bytes / 1024:.1f} KiB  {entry.sha256[:12]}")
+    return store.resolve(base_store_name(base_id))
+
+
+def cmd_fetch_textures(only: list[str], root: Path | None, mh_data: Path) -> list[str]:
+    from turingard.tools.assets.build import load_texture_catalog
+    from turingard.tools.assets.store import AssetStore
+    from turingard.tools.assets.textures import fetch_textures
+
+    catalog, _ = _paths(root)
+    store = AssetStore(catalog.parent)
+    names = fetch_textures(
+        load_texture_catalog(catalog), store, store.root / "cache", mh_data, only
+    )
+    manifest = store.manifest()
+    for name in names:
+        print(f"store:{name}  {manifest[name].bytes / 1024:.1f} KiB")
+    return names
 
 
 def cmd_gallery(ref: str, out: Path) -> Path:
@@ -142,11 +209,20 @@ def main(argv: list[str] | None = None) -> int:
     p_view = sub.add_parser("viewer", help="review HTML with the .glb files embedded")
     p_view.add_argument("ids", nargs="*")
     p_view.add_argument("--out", type=Path, default=Path("viewer.html"))
+    p_view.add_argument(
+        "--linked", nargs="*", default=[], help="store models published beside the page"
+    )
+    p_view.add_argument("--embed-linked", action="store_true", help="embed linked models as base64")
     p_gal = sub.add_parser("gallery", help="gallery HTML that loads models via jsDelivr")
     p_gal.add_argument("ref", help="commit hash (jsDelivr caches branches, so never 'main')")
     p_gal.add_argument("--out", type=Path, default=Path("gallery.html"))
     p_base = sub.add_parser("extract-base", help="extract a realistic base mesh (needs bpy + MPFB)")
     p_base.add_argument("id")
+    p_tex = sub.add_parser(
+        "fetch-textures", help="download and prepare CC0 textures into the store"
+    )
+    p_tex.add_argument("ids", nargs="*")
+    p_tex.add_argument("--makehuman-data", type=Path, default=None)
     args = parser.parse_args(argv)
 
     if args.cmd == "build":
@@ -154,9 +230,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "preview":
         cmd_preview(args.id, args.root, args.out)
     elif args.cmd == "viewer":
-        cmd_viewer(args.ids, args.root, args.out)
+        cmd_viewer(args.ids, args.root, args.out, args.linked, args.embed_linked)
     elif args.cmd == "extract-base":
         cmd_extract_base(args.id, args.root)
+    elif args.cmd == "fetch-textures":
+        from turingard.tools.assets.textures import DEFAULT_MAKEHUMAN_DATA
+
+        cmd_fetch_textures(args.ids, args.root, args.makehuman_data or DEFAULT_MAKEHUMAN_DATA)
     else:
         cmd_gallery(args.ref, args.out)
     return 0

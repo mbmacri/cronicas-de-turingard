@@ -20,7 +20,7 @@ _GALLERY = '"__TURINGARD_GALLERY__"'
 _SHA = re.compile(r"^[0-9a-f]{7,40}$")
 
 
-def _fill(models: dict[str, str], gallery: dict[str, str] | None) -> str:
+def _fill(models: dict[str, object], gallery: dict[str, str] | None) -> str:
     html = TEMPLATE.read_text(encoding="utf-8")
     if _MODELS not in html or _GALLERY not in html:
         raise ValueError("viewer template is missing its placeholders")
@@ -28,10 +28,18 @@ def _fill(models: dict[str, str], gallery: dict[str, str] | None) -> str:
     return html.replace(_GALLERY, json.dumps(gallery))
 
 
-def review_html(files: list[Path]) -> str:
-    if not files:
-        raise ValueError("no .glb files to embed")
-    models = {f.stem: base64.b64encode(f.read_bytes()).decode("ascii") for f in files}
+def review_html(
+    files: list[Path], linked: dict[str, str] | None = None, embedded: dict[str, Path] | None = None
+) -> str:
+    """Embed ``files`` as base64 and reference ``linked`` models (id -> relative URL) that
+    are published beside the page, for models too large to embed."""
+    if not files and not linked and not embedded:
+        raise ValueError("no models for the viewer")
+    models: dict[str, object] = {model_id: {"url": url} for model_id, url in (linked or {}).items()}
+    for model_id, path in (embedded or {}).items():
+        models[model_id] = base64.b64encode(path.read_bytes()).decode("ascii")
+    for f in files:
+        models[f.stem] = base64.b64encode(f.read_bytes()).decode("ascii")
     return _fill(models, None)
 
 

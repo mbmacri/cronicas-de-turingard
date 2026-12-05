@@ -1,0 +1,274 @@
+# The hero, final-look test: detailed MPFB body with CC0 textures, quilted gambeson,
+# riveted mail hauberk, leather gear (docs/poc-personaje-final.md). Large output: the .glb
+# and its textures live in the content store (assets/manifest.json), not in git.
+id: hero_hd
+body_plan: humanoid
+seed: 7
+storage: store
+
+materials:
+  skin:         {color: "#ffffff", roughness: 0.55, textures: skin_young}
+  hair:         {color: "#4a2f1f", roughness: 0.6, textures: hair, alpha: mask, double_sided: true}
+  eyebrows:     {color: "#3a2516", roughness: 0.7, textures: eyebrows, alpha: mask, double_sided: true}
+  eye:          {color: "#ffffff", roughness: 0.15, textures: eyes}
+  beard:        {color: "#4a2f1f", roughness: 0.8, textures: beard, tile: 0.03}
+  gambeson:     {color: "#cdbb93", roughness: 1.0, textures: gambeson, tile: 0.32}
+  chainmail:    {color: "#ffffff", roughness: 1.0, metallic: 1.0, textures: chainmail, tile: 0.07,
+                 alpha: mask, double_sided: true}
+  wool:         {color: "#4a3b30", roughness: 1.0, textures: wool, tile: 0.22}
+  leather:      {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.3}
+  leather_dark: {color: "#6a584c", roughness: 1.0, textures: leather, tile: 0.3}
+  steel:        {color: "#ffffff", roughness: 1.0, metallic: 1.0, textures: steel, tile: 0.25}
+  iron:         {color: "#8a9098", roughness: 1.0, metallic: 1.0, textures: steel, tile: 0.25}
+  brass:        {color: "#c9a14a", metallic: 0.9, roughness: 0.35}
+  wood:         {color: "#7a5c3a", roughness: 0.8}
+  bandage:      {color: "#ddd3bd"}
+  scar:         {color: "#a5574c", roughness: 0.6}
+  patch:        {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.2}
+
+base:
+  id: human_male_hd
+  default_material: skin
+  regions: []
+  finger_curl: 78
+  eye_iris: null
+  split:
+    forearm_l: arm_lower_l
+    hand_l: arm_hand_l
+    forearm_r: arm_lower_r
+    hand_r: arm_hand_r
+    shin_l: leg_lower_l
+    foot_l: leg_lower_l
+    shin_r: leg_lower_r
+    foot_r: leg_lower_r
+  assets: {eyes: eye, eyebrows: eyebrows, hair: hair}
+  asset_nodes: {hair: hair}
+  age_textures:
+    skin: {young: skin_young, mature: skin_mature, old: skin_old}
+  garments:
+    - id: hose
+      material: wool
+      offset: 0.006
+      zones:
+        - {bones: ["thigh_*"]}
+        - {bones: ["shin_*"], t: [-1.0, 0.25]}
+    - id: boots
+      material: leather_dark
+      offset: 0.014
+      zones:
+        - {bones: ["shin_*"], t: [0.25, 10.0]}
+      hide:
+        - {bones: ["foot_*"]}
+    - id: gambeson
+      material: gambeson
+      offset: 0.016
+      zones:
+        - {bones: [hips, spine, chest, "shoulder_*", "upperarm_*"]}
+        - {bones: ["forearm_*"], t: [-1.0, 0.8]}
+        - {bones: [neck], t: [-1.0, 0.38]}
+    - id: hauberk
+      material: chainmail
+      offset: 0.03
+      covers_body: false
+      zones:
+        - {bones: [hips, spine, chest, "shoulder_*", "upperarm_*"]}
+        - {bones: ["forearm_*"], t: [-1.0, 0.45]}
+        - {bones: [neck], t: [-1.0, 0.3]}
+    - id: gloves
+      material: leather
+      offset: 0.006
+      zones:
+        - {bones: ["hand_*"]}
+        - {bones: ["forearm_*"], t: [0.8, 10.0]}
+
+parts:
+  # ---------------------------------------------------------------- boot feet
+  # A shoe-shaped loft along the foot bone replaces MakeHuman's toes inside the boot.
+  - id: boot_foot_l
+    kind: loft
+    node: leg_lower_l
+    material: leather_dark
+    mirror: true
+    path: [foot_l]
+    sides: 14
+    smooth: true
+    rings:
+      - [-0.36, 0.040, 0.050, 0, -0.045]
+      - [0.00, 0.046, 0.056, 0, -0.020]
+      - [0.50, 0.049, 0.041, 0, -0.004]
+      - [0.92, 0.047, 0.028, 0, 0.010]
+      - [1.10, 0.038, 0.022, 0, 0.016]
+  - id: boot_sole_l
+    kind: loft
+    node: leg_lower_l
+    material: leather
+    mirror: true
+    path: [foot_l]
+    sides: 14
+    smooth: true
+    rings:
+      - [-0.36, 0.041, 0.011, 0, -0.088]
+      - [0.50, 0.050, 0.010, 0, -0.035]
+      - [1.12, 0.038, 0.008, 0, 0.004]
+
+  # ---------------------------------------------------------------- skirts and belt
+  - id: gambeson_skirt
+    kind: loft
+    node: body
+    material: gambeson
+    path: [spine]
+    sides: 16
+    smooth: true
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-2.45, 0.238, 0.182, 0, 0.025]
+      - [-1.80, 0.218, 0.166, 0, 0.025]
+      - [-1.20, 0.206, 0.156, 0, 0.026]
+      - [-0.70, 0.192, 0.146, 0, 0.030]
+  - id: hauberk_skirt
+    kind: loft
+    node: body
+    material: chainmail
+    path: [spine]
+    sides: 16
+    smooth: true
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-2.20, 0.252, 0.196, 0, 0.025]
+      - [-1.70, 0.234, 0.181, 0, 0.025]
+      - [-1.20, 0.222, 0.171, 0, 0.026]
+      - [-0.60, 0.207, 0.160, 0, 0.030]
+  - id: belt
+    kind: loft
+    node: body
+    material: leather
+    path: [spine]
+    sides: 16
+    smooth: true
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-0.62, 0.212, 0.166, 0, 0.030]
+      - [-0.36, 0.206, 0.162, 0, 0.030]
+  - {id: buckle, kind: box, node: body, material: brass, bone: spine,
+     center: [0, 1.0, 0.196], size: [0.056, 0.046, 0.014]}
+  - id: beard
+    kind: ellipsoid
+    node: body
+    material: beard
+    bone: head
+    center: [0, 1.632, 0.074]
+    radii: [0.06, 0.032, 0.066]
+    lat: [-90, 10]
+    segments: 16
+    rings: 6
+    smooth: true
+    jitter: 0.03
+
+  # ---------------------------------------------------------------- wounds & prostheses
+  - {id: scar_face, kind: box, node: scar_face, material: scar, bone: head,
+     center: [-0.044, 1.652, 0.131], size: [0.008, 0.05, 0.014], rot: [0, -30, 18]}
+  - {id: eye_patch, kind: ellipsoid, node: eye_patch, material: patch, bone: head, smooth: true,
+     center: [0.031, 1.683, 0.147], radii: [0.027, 0.023, 0.012], segments: 12, rings: 5}
+  - id: patch_strap
+    kind: loft
+    node: eye_patch
+    material: patch
+    path: [head]
+    sides: 16
+    smooth: true
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.22, 0.084, 0.118, 0, 0.033]
+      - [0.26, 0.083, 0.117, 0, 0.033]
+  - id: stump_l
+    kind: loft
+    node: stump_l
+    material: bandage
+    path: [upperarm_l, forearm_l]
+    smooth: true
+    sides: 12
+    cap_start: flat
+    rings:
+      - [0.97, 0.052, 0.052]
+      - [1.20, 0.047, 0.047]
+      - [1.30, 0.038, 0.038]
+  - id: iron_cuff_l
+    kind: loft
+    node: iron_hand_l
+    material: iron
+    path: [forearm_l, hand_l]
+    sides: 12
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.80, 0.046, 0.044]
+      - [1.04, 0.042, 0.040]
+  - {id: iron_palm_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.785, 1.442, 0.021], size: [0.09, 0.04, 0.085]}
+  - {id: iron_fingers_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.85, 1.438, 0.021], size: [0.05, 0.03, 0.078], taper: [1.0, 0.9]}
+  - {id: iron_thumb_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.762, 1.445, 0.072], size: [0.05, 0.028, 0.024], rot: [0, -30, 0]}
+  - {id: iron_rivet_l, kind: ellipsoid, node: iron_hand_l, material: brass, bone: hand_l,
+     center: [0.785, 1.464, 0.021], radii: [0.012, 0.006, 0.012], segments: 8, rings: 3}
+  - id: peg_strap_r
+    kind: loft
+    node: peg_leg_r
+    material: leather
+    path: [thigh_r, shin_r]
+    sides: 12
+    cap_start: flat
+    rings:
+      - [0.90, 0.072, 0.076]
+      - [1.10, 0.066, 0.070]
+      - [1.16, 0.052, 0.052]
+  - id: peg_r
+    kind: loft
+    node: peg_leg_r
+    material: wood
+    path: [shin_r]
+    sides: 8
+    smooth: true
+    cap_end: flat
+    rings:
+      - [0.15, 0.040, 0.040]
+      - [0.30, 0.028, 0.028]
+      - [1.00, 0.022, 0.022]
+      - [1.15, 0.019, 0.019]
+
+  # ---------------------------------------------------------------- sword
+  - {id: grip, kind: box, node: sword, material: leather, bone: hand_r,
+     center: [-0.79, 1.442, 0.021], size: [0.03, 0.03, 0.13]}
+  - {id: pommel, kind: ellipsoid, node: sword, material: brass, bone: hand_r, smooth: true,
+     center: [-0.79, 1.442, -0.056], radii: [0.024, 0.024, 0.024], segments: 10, rings: 6}
+  - {id: crossguard, kind: box, node: sword, material: brass, bone: hand_r,
+     center: [-0.79, 1.442, 0.093], size: [0.026, 0.18, 0.024]}
+  - {id: blade, kind: box, node: sword, material: steel, bone: hand_r,
+     center: [-0.79, 1.442, 0.481], size: [0.01, 0.75, 0.05], rot: [90, 0, 0], taper: [0.35, 0.12]}
+
+age:
+  mature:
+    - {op: inflate, parts: ["base_body_body", "garment_*_body", gambeson_skirt, hauberk_skirt, belt, buckle],
+       center: [0, 1.05, 0.09], radius: 0.22, amount: 0.02, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: scale, parts: [beard], factor: [1.05, 1.45, 1.08], pivot: [0, 1.66, 0.078]}
+  old:
+    - {op: inflate, parts: ["base_body_body", "garment_*_body", gambeson_skirt, hauberk_skirt, belt, buckle],
+       center: [0, 1.02, 0.09], radius: 0.22, amount: 0.028, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: scale, parts: [beard], factor: [1.12, 2.4, 1.18], pivot: [0, 1.66, 0.078]}
+    - {op: bend, pivot: [0, 1.12, 0], angle: 9, y_start: 1.12, y_full: 1.5}
+  tints:
+    hair:     {young: "#4a2f1f", mature: "#7a6a5c", old: "#e4e1da"}
+    eyebrows: {young: "#3a2516", mature: "#5e5048", old: "#cfccc5"}
+    beard:    {young: "#4a2f1f", mature: "#7a6a5c", old: "#e4e1da"}
+
+variants:
+  - {id: scar_face, show: [scar_face]}
+  - {id: eye_lost, show: [eye_patch], hide: [eye_l]}
+  - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
+  - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
+  - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}
+  - {id: sword, show: [sword], default: true}
