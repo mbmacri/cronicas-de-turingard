@@ -199,6 +199,22 @@ def cmd_extract_base(base_id: str, root: Path | None) -> Path:
     from turingard.tools.assets.store import AssetStore
 
     catalog, _ = _paths(root)
+    raw = (catalog / "bases" / f"{base_id}.yaml").read_text(encoding="utf-8")
+    if "kind: npc" in raw:
+        import yaml
+
+        from turingard.tools.assets.npc_realistic import extract_npc
+        from turingard.tools.assets.schema import NpcBaseRecipe
+
+        npc = NpcBaseRecipe.model_validate(yaml.safe_load(raw))
+        store = AssetStore(catalog.parent)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = extract_npc(npc, Path(tmp) / f"{base_id}.npz")
+            entry = store.put(base_store_name(base_id), path)
+        print(
+            f"store:{base_store_name(base_id)}  {entry.bytes / 1024:.1f} KiB  {entry.sha256[:12]}"
+        )
+        return store.resolve(base_store_name(base_id))
     recipe = load_base_recipe(catalog, base_id)
     if recipe.storage == "git":
         path = extract(recipe, base_path(catalog, base_id))
@@ -266,7 +282,10 @@ def main(argv: list[str] | None = None) -> int:
     p_npc.add_argument("--out-dir", type=Path, default=None)
     p_npcv = sub.add_parser("npc-viewer", help="NPC crowd review page (recipes + shared assets)")
     p_npcv.add_argument("looks", nargs="*", default=["stylized", "realistic"])
-    p_npcv.add_argument("--out", type=Path, default=Path("npc_viewer.html"))
+    p_npcv.add_argument("--out", type=Path, default=Path("npc_viewer"), help="output folder")
+    p_kit = sub.add_parser("npc-godot-kit", help="copy NPC assets and recipes into a Godot project")
+    p_kit.add_argument("project", type=Path)
+    p_kit.add_argument("--count", type=int, default=30)
     args = parser.parse_args(argv)
 
     if args.cmd == "build":
@@ -280,12 +299,18 @@ def main(argv: list[str] | None = None) -> int:
 
         catalog, _ = _paths(args.root)
         cmd_build_npc(args.looks, catalog.parent, args.out_dir)
-    elif args.cmd == "npc-viewer":
-        from turingard.tools.assets.npc_viewer import npc_viewer_html
+    elif args.cmd == "npc-godot-kit":
+        from turingard.tools.assets.npc_viewer import export_godot_kit
 
         catalog, _ = _paths(args.root)
-        args.out.write_text(npc_viewer_html(catalog.parent, args.looks), encoding="utf-8")
-        print(f"{args.out}  {args.out.stat().st_size / 1024:.1f} KiB")
+        print(export_godot_kit(catalog.parent, args.project, args.count))
+    elif args.cmd == "npc-viewer":
+        from turingard.tools.assets.npc_viewer import npc_viewer_page
+
+        catalog, _ = _paths(args.root)
+        files = npc_viewer_page(catalog.parent, args.looks, args.out)
+        total = sum(f.stat().st_size for f in files)
+        print(f"{args.out}: {len(files)} files, {total / 1024:.1f} KiB")
     elif args.cmd == "extract-base":
         cmd_extract_base(args.id, args.root)
     elif args.cmd == "fetch-textures":

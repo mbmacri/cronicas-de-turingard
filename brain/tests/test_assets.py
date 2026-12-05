@@ -492,10 +492,15 @@ def test_items_are_static_with_the_grip_at_the_origin(item_id: str) -> None:
     assert (MODELS_DIR / "items" / f"{item_id}.glb").stat().st_size < SIZE_BUDGET
 
 
-def test_every_item_look_fits_a_hero_socket() -> None:
-    """Each logical item has one definition per look and fits sockets every hero has."""
+def test_every_item_look_fits_a_known_socket() -> None:
+    """Each logical item has one definition per look and fits sockets that the heroes or
+    the NPC bodies declare."""
+    from turingard.tools.assets.npc_build import list_npc_looks, load_npc_asset_set
+
     by_item: dict[str, set[str]] = {}
     sockets = set(load_model(CATALOG, "hero").sockets)
+    for look in list_npc_looks(CATALOG):
+        sockets |= set(load_npc_asset_set(CATALOG, look).sockets)
     for item_id in ALL_ITEMS:
         item = load_item(CATALOG, item_id)
         logical = item.item or item.id

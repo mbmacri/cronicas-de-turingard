@@ -20,3 +20,9 @@ The generator (`brain/src/turingard/tools/assets/`) turns them into `assets/mode
 See `docs/poc-assets-parametricos.md`.
 - `textures.yaml`: CC0 texture sets (ambientCG, MakeHuman, procedural); `fetch-textures` prepares
   them into the content store listed in `assets/manifest.json`.
+- `npc_profiles/*.yaml`: NPC profiles (humanario section 4). `wardrobe.yaml` holds the appearance
+  vocabulary (materials, colors, garments, hair, facial hair, accessories, marks), `outfits.yaml`
+  the outfit sets and `heraldry.yaml` the heraldic tinctures, partitions and charges.
+- `npc_assets/<look>.yaml`: how each art direction draws every wardrobe id (shared NPC body,
+  shell garments, skirts, rigid parts, hair, sockets). Both looks must define the same ids.
+  See `docs/poc-multitud-pnj.md`.

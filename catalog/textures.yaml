@@ -67,3 +67,55 @@ sets:
     asset: Wood049
     size: 512
     maps: {base_color: Color, normal: NormalGL, roughness: Roughness}
+  skin_f_young:
+    source: makehuman
+    size: 1024
+    maps: {base_color: skins/young_caucasian_female/young_lightskinned_female_diffuse.png}
+  skin_f_mature:
+    source: makehuman
+    size: 1024
+    maps: {base_color: skins/middleage_caucasian_female/middleage_lightskinned_female_diffuse.png}
+  skin_f_old:
+    source: makehuman
+    size: 1024
+    maps: {base_color: skins/old_caucasian_female/old_lightskinned_female_diffuse.png}
+  hair_short01:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/short01/short01_diffuse.png}
+  hair_short03:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/short03/short03_diffuse.png}
+  hair_short04:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/short04/short04_diffuse.png}
+  hair_long01:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/long01/long01_diffuse.png}
+  hair_ponytail01:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/ponytail01/ponytail01_diffuse.png}
+  hair_braid01:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/braid01/braid01_diffuse.png}
+  hair_bob01:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/bob01/bob01_diffuse.png}
+  hair_bob02:
+    source: makehuman
+    size: 512
+    grayscale: true
+    maps: {base_color: hair/bob02/bob02_diffuse.png}

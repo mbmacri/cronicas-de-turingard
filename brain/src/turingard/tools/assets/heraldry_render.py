@@ -43,7 +43,7 @@ def _charge_mask(image_mod: Any, draw_mod: Any, charge: str) -> Any:
     d = draw_mod.Draw(mask)
     cx, cy, r = w / 2, h * 0.46, w * 0.27
     if charge == "mullet":
-        pts = []
+        pts: list[tuple[float, float]] = []
         for i in range(10):
             ang = -math.pi / 2 + i * math.pi / 5
             rr = r if i % 2 == 0 else r * 0.42
@@ -52,7 +52,10 @@ def _charge_mask(image_mod: Any, draw_mod: Any, charge: str) -> Any:
     elif charge == "roundel":
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
     elif charge == "lozenge":
-        d.polygon([(cx, cy - r * 1.25), (cx + r * 0.8, cy), (cx, cy + r * 1.25), (cx - r * 0.8, cy)], fill=255)
+        d.polygon(
+            [(cx, cy - r * 1.25), (cx + r * 0.8, cy), (cx, cy + r * 1.25), (cx - r * 0.8, cy)],
+            fill=255,
+        )
     elif charge == "crescent":
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
         d.ellipse([cx - r * 0.8, cy - r * 1.25, cx + r * 0.8, cy + r * 0.35], fill=0)

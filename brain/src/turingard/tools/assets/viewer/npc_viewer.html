@@ -126,12 +126,20 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const loader = new GLTFLoader();
 const b64ToBuffer = b64 => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out.buffer; };
 const gltfCache = {};
+const scriptCache = {};
+// Large assets ship as page scripts that register base64 data (artifacts serve .js files).
+function loadScript(src) {
+  if (!scriptCache[src]) scriptCache[src] = new Promise((ok, fail) => {
+    const el = document.createElement('script'); el.src = src; el.onload = ok;
+    el.onerror = () => fail(new Error('no se pudo cargar ' + src)); document.head.appendChild(el);
+  });
+  return scriptCache[src];
+}
 function gltf(look, file) {
   const key = look + '/' + file;
   if (!gltfCache[key]) {
     const src = DATA.looks[look].files[file];
-    gltfCache[key] = (src.startsWith('url:')
-      ? fetch(src.slice(4)).then(r => { if (!r.ok) throw new Error(file + ': HTTP ' + r.status); return r.arrayBuffer(); })
+    gltfCache[key] = (src.startsWith('js:') ? loadScript(src.slice(3)).then(() => b64ToBuffer(window.__NPC_FILES[look + '/' + file]))
       : Promise.resolve(b64ToBuffer(src))).then(buf => loader.parseAsync(buf, ''));
   }
   return gltfCache[key];
@@ -144,14 +152,16 @@ function itemGltf(item, look) {
   return gltfCache[key];
 }
 const texCache = {};
-function texture(url, srgb = true) {
-  if (!texCache[url]) {
+function texture(url, srgb = true, repeat = 1) {
+  const key = url + '|' + repeat;
+  if (!texCache[key]) {
     const t = new THREE.TextureLoader().load(url);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-    texCache[url] = t;
+    t.repeat.set(repeat, repeat); t.flipY = false;
+    texCache[key] = t;
   }
-  return texCache[url];
+  return texCache[key];
 }
 
 // How high each kind of dirt climbs (mud stays at the hem, soot covers the front).
@@ -195,7 +205,10 @@ function npcMaterial(base, p) {
     uWear: {value: p.wear || 0}, uDirt: {value: p.dirt || 0}, uDirtColor: {value: col(p.dirtColor || '#000000')},
     uPatched: {value: p.patched ? 1 : 0}, uHeraldry: {value: p.heraldry || null}, uUseHeraldry: {value: p.heraldry ? 1 : 0},
     uDirtHeight: {value: p.dirtHeight || 1.4},
+    uBeardMask: {value: p.beardMask || null}, uBeardW: {value: new THREE.Vector3(...(p.beardW || [0, 0, 0]))},
+    uBeardColor: {value: p.beardColor || new THREE.Color(0, 0, 0)},
   };
+  const beard = !!p.beardMask;
   m.userData.npc = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
@@ -204,7 +217,7 @@ function npcMaterial(base, p) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vNpcPos; uniform float uWear; uniform float uDirt; uniform vec3 uDirtColor; uniform float uPatched;
 uniform sampler2D uHeraldry; uniform float uUseHeraldry;
-uniform float uDirtHeight;
+uniform float uDirtHeight; uniform sampler2D uBeardMask; uniform vec3 uBeardW; uniform vec3 uBeardColor;
 float npcHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
 float npcNoise(vec3 p){
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -214,7 +227,7 @@ float npcNoise(vec3 p){
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 if (uUseHeraldry > 0.5) {
-  vec2 huv = vec2(0.5 - vNpcPos.x / 0.40, (vNpcPos.y - 0.62) / 0.82);
+  vec2 huv = vec2(0.5 - vNpcPos.x / 0.40, 1.0 - (vNpcPos.y - 0.62) / 0.82);
   huv.x = vNpcPos.z < 0.0 ? 1.0 - huv.x : huv.x;
   diffuseColor.rgb = texture2D(uHeraldry, clamp(huv, 0.02, 0.98)).rgb;
 }
@@ -225,9 +238,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * 1.12 + 0.02, uWear * 0.42);
 diffuseColor.rgb *= 1.0 - uWear * 0.16 * nFine;
 if (uPatched > 0.5 && nCoarse > 0.86) diffuseColor.rgb *= vec3(0.78, 0.74, 0.70);
 float grime = uDirt * smoothstep(uDirtHeight, uDirtHeight * 0.25, vNpcPos.y) * smoothstep(0.25, 0.75, nFine);
-diffuseColor.rgb = mix(diffuseColor.rgb, uDirtColor, clamp(grime, 0.0, 1.0) * 0.8);`);
+diffuseColor.rgb = mix(diffuseColor.rgb, uDirtColor, clamp(grime, 0.0, 1.0) * 0.8);` + (beard ? `
+vec3 bm = texture2D(uBeardMask, vMapUv).rgb;
+float ba = clamp(dot(bm, uBeardW), 0.0, 1.0);
+float bg = npcHash(vec3(floor(vMapUv * 1400.0), 0.0));
+ba *= smoothstep(0.2, 0.75, 0.55 * bg + 0.6 * ba);
+diffuseColor.rgb = mix(diffuseColor.rgb, uBeardColor, ba * 0.92);` : ''));
   };
-  m.customProgramCacheKey = () => 'npc-v1';
+  m.customProgramCacheKey = () => beard ? 'npc-v1-beard' : 'npc-v1';
   return m;
 }
 
@@ -245,8 +263,14 @@ function clothParams(look, piece, recipe) {
     p.color = col('#ffffff');
     p.heraldry = recipe.heraldry ? texture(DATA.blazons[blazonKey(recipe.heraldry)]) : null;
   } else p.color = col(P.colors[piece.color] || '#ffffff');
-  const tex = DATA.looks[look].textures && DATA.looks[look].textures[piece.material];
-  if (tex) { p.map = texture(tex.base_color); if (tex.normal) p.normalMap = texture(tex.normal, false); p.roughness = tex.roughness ?? 0.9; }
+  const tex = (DATA.looks[look].textures || {}).materials?.[piece.material];
+  if (tex) {
+    const rep = 1 / (tex.tile || 0.25);
+    p.map = texture(tex.base_color, true, rep);
+    if (tex.normal) p.normalMap = texture(tex.normal, false, rep);
+    p.roughness = piece.material === 'silk' ? 0.45 : piece.material === 'velvet' ? 0.7 : 0.95;
+    p.color = p.color.clone().multiplyScalar(1.25);
+  }
   return p;
 }
 
@@ -260,15 +284,32 @@ async function compose(recipe, look) {
   body.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh && !host) host = o.parent; });
   const skin = skinColor(recipe), hair = hairColor(recipe);
   const lookTex = DATA.looks[look].textures || {};
+  const stage = recipe.body.age < 0.33 ? 'young' : recipe.body.age < 0.75 ? 'mature' : 'old';
+  const facial = idx.pieces[recipe.facial_hair] || {};
   body.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = true; o.frustumCulled = false;
     const name = o.material.name;
     if (name === 'skin') {
       const p = {color: skin};
-      if (lookTex.skin) { p.map = texture(lookTex.skin.base_color); p.color = skin.clone().multiplyScalar(1.0 / 0.82); }
+      const st = lookTex.skin?.[recipe.body.sex]?.[stage];
+      if (st) {
+        p.map = texture(st.base_color);
+        // The MakeHuman skins are light (tone ~0.15): tint only darkens, never lightens.
+        const ref = ramp(P.skin_tones, 0.15), tone = ramp(P.skin_tones, Math.max(0.15, recipe.skin.tone));
+        p.color = new THREE.Color(Math.min(1, tone.r / ref.r), Math.min(1, tone.g / ref.g), Math.min(1, tone.b / ref.b))
+          .multiply(col(idx.textures?.skin_tint?.[recipe.body.sex] || '#ffffff'));
+        if (facial.mask && lookTex.beard_mask) { p.beardMask = texture(lookTex.beard_mask, false); p.beardW = facial.mask; p.beardColor = hair.clone().multiplyScalar(0.8); }
+      }
       o.material = npcMaterial(o.material, p);
-    } else if (name === 'brow' || name === 'eyebrows') o.material = npcMaterial(o.material, {color: hair});
+    } else if (name === 'eye' && lookTex.materials?.eye) {
+      o.material = npcMaterial(o.material, {map: texture(lookTex.materials.eye.base_color), color: col('#ffffff')});
+    } else if (name === 'brow' || name === 'eyebrows') {
+      const p = {color: hair};
+      if (lookTex.materials?.eyebrows) { p.map = texture(lookTex.materials.eyebrows.base_color); p.color = hair.clone().multiplyScalar(1.5); }
+      o.material = npcMaterial(o.material, p);
+      if (p.map) { o.material.alphaTest = 0.5; o.material.transparent = false; }
+    }
   });
   const worn = recipe.outfit.map(p => ({...p, entry: idx.pieces[p.item]}));
   const covered = new Set(worn.flatMap(p => p.entry ? p.entry.covers : []));
@@ -290,9 +331,10 @@ async function compose(recipe, look) {
       const role = m.material.name;
       if (part.piece) m.material = npcMaterial(m.material, clothParams(look, part.piece, recipe));
       else if (role === 'beard' && part.id === 'stubble') m.material = npcMaterial(m.material, {color: skin.clone().lerp(hair, 0.45)});
-      else if (lookTex.hair && role === 'hair') m.material = npcMaterial(m.material, {color: hair.clone().multiplyScalar(1.4), map: texture(lookTex.hair.base_color)});
-      else m.material = npcMaterial(m.material, {color: hair});
-      if (lookTex.hair && role === 'hair') { m.material.alphaTest = 0.5; m.material.transparent = false; }
+      else if (entry.texture && lookTex.hair?.[entry.texture]) {
+        m.material = npcMaterial(m.material, {color: hair.clone().multiplyScalar(1.7), map: texture(lookTex.hair[entry.texture].base_color)});
+        m.material.alphaTest = 0.45; m.material.transparent = false; m.material.side = THREE.DoubleSide;
+      } else m.material = npcMaterial(m.material, {color: hair});
     }
   }
   for (const acc of recipe.accessories) {
@@ -400,7 +442,17 @@ renderer.setAnimationLoop(() => {
     const i = renderer.info.render;
     $('stats').textContent = `${fps} fps · ${i.triangles.toLocaleString('es')} triángulos · ${i.calls} draw calls · ${crowd.length} PNJ`; }
 });
-window.__npc = {state, render, camera, controls};
+// Debug hook (screenshots and tests): show any list of recipes in a row.
+async function showRecipes(list) {
+  clearCrowd();
+  for (let i = 0; i < list.length; i++) {
+    const npc = await compose(list[i], state.look);
+    npc.root.position.set((i - (list.length - 1) / 2) * 0.95, 0, 0);
+    scene.add(npc.root); crowd.push(npc.root); mixers.push(npc.mixer);
+  }
+  fit(list.length * 0.95 + 0.3, 2.0, new THREE.Vector3(0, 0.95, 0));
+}
+window.__npc = {state, render, camera, controls, showRecipes, DATA};
 buildUi(); resize(); render();
 </script>
 </body>

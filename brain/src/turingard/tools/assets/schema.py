@@ -607,6 +607,8 @@ class ShellSpec(_Strict):
     parts: list[str] = Field(default_factory=lambda: ["*"])
     """Glob patterns on the body part ids the faces come from (realistic bodies: body)."""
     relax: int = Field(default=0, ge=0, le=20)
+    edge_smooth: int = Field(default=0, ge=0, le=40)
+    """Passes smoothing the open outline (zigzags left by cutting body faces)."""
     exclude: list[Sphere] = Field(default_factory=list[Sphere])
     """Faces whose center falls in any sphere are left out (face opening, tonsure)."""
     front_only: float | None = None
@@ -651,6 +653,8 @@ class NpcPieceAsset(_Strict):
     """Faces of an ``mh`` asset removed inside these spheres (tonsure)."""
     mask: tuple[float, float, float] | None = None
     """Realistic facial hair: weights of the shared beard mask channels (painted, no mesh)."""
+    texture: str | None = None
+    """Texture set (catalog/textures.yaml) clients apply to this piece (hair styles)."""
 
 
 class StylizedNpcBody(_Strict):
@@ -664,6 +668,27 @@ class RealisticNpcBody(_Strict):
     base: str
     """Extracted base id (catalog/bases/<id>.yaml, kind npc)."""
     finger_curl: float = 0.0
+
+
+class MaskZone(_Strict):
+    zone: Ellipsoid
+    exclude: list[Ellipsoid] = Field(default_factory=list[Ellipsoid])
+    feather: float = Field(default=0.35, gt=0, le=1)
+
+
+class NpcTextures(_Strict):
+    """Shared textures of a look; clients pick them per instance (no texture per NPC)."""
+
+    skin: dict[str, dict[str, str]] = Field(default_factory=dict[str, dict[str, str]])
+    """sex -> age stage -> texture set."""
+    skin_tint: dict[str, str] = Field(default_factory=dict[str, str])
+    """sex -> color multiplied into its skin textures so both sets match at the same tone."""
+    materials: dict[str, str] = Field(default_factory=dict[str, str])
+    """Wardrobe material (linen, wool...) or asset material (eye, eyebrows) -> texture set."""
+    tiles: dict[str, float] = Field(default_factory=dict[str, float])
+    """Texture repeat in meters per wardrobe material (metric UVs)."""
+    beard_mask: list[MaskZone] = Field(default_factory=list[MaskZone])
+    """Up to three zones (RGB channels) painted into the skin UVs: moustache, chin, cheeks."""
 
 
 class NpcAssetSet(_Strict):
@@ -680,3 +705,40 @@ class NpcAssetSet(_Strict):
     facial_hair: dict[str, NpcPieceAsset]
     accessories: dict[str, str]
     """Wardrobe accessory id -> item id in catalog/items/."""
+    textures: NpcTextures = Field(default_factory=NpcTextures)
+
+
+class FaceSampling(_Strict):
+    """Random MakeHuman face-target combinations reduced by PCA to the NPC face morphs."""
+
+    samples: int = Field(ge=NPC_FACE_COMPONENTS + 1)
+    sd: float = Field(gt=0, le=1)
+    seed: int = 0
+    folders: list[str] = Field(min_length=1)
+    """Target folders under MPFB's data/targets (head, nose, mouth...)."""
+    sigmas: float = Field(default=2.0, gt=0)
+    """A face morph at weight 1 is this many standard deviations of its component."""
+
+
+class NpcBaseRecipe(_Strict):
+    """catalog/bases/<id>.yaml with ``kind: npc``: one neutral MakeHuman body plus every
+    NPC morph target (body macros and PCA face components), and the hair meshes fitted by
+    MakeHuman to each of them."""
+
+    id: str
+    kind: Literal["npc"]
+    generator: Literal["mpfb"]
+    storage: Literal["git", "store"] = "store"
+    rig: str
+    macro: dict[str, float]
+    morphs: dict[str, dict[str, float]]
+    """Body morph -> macro values that differ from the neutral ``macro``."""
+    face: FaceSampling
+    assets: dict[str, BaseAsset]
+
+    @model_validator(mode="after")
+    def _check_morphs(self) -> NpcBaseRecipe:
+        body = [m for m in NPC_MORPHS if not m.startswith("face_")]
+        if sorted(self.morphs) != sorted(body):
+            raise ValueError(f"npc base needs exactly the body morphs {body}")
+        return self

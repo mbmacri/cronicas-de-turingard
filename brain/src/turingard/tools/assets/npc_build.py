@@ -85,6 +85,8 @@ def npc_index(build: NpcBuild, files: dict[str, str]) -> dict[str, object]:
             }
             if piece.mask is not None:
                 entry["mask"] = list(piece.mask)
+            if piece.texture is not None:
+                entry["texture"] = piece.texture
             pieces[asset_id] = entry
     return {
         "format": META_FORMAT,
@@ -95,7 +97,11 @@ def npc_index(build: NpcBuild, files: dict[str, str]) -> dict[str, object]:
         "body": files["body"],
         "pieces": pieces,
         "accessories": dict(sorted(spec.accessories.items())),
-        "materials": {k: m.model_dump(exclude_defaults=True) for k, m in sorted(spec.materials.items())},
+        "materials": {
+            k: m.model_dump(exclude_defaults=True) for k, m in sorted(spec.materials.items())
+        },
+        "textures": spec.textures.model_dump(exclude={"beard_mask"}),
+        "beard_mask": files.get("beard_mask"),
     }
 
 
@@ -141,7 +147,46 @@ def export_npc(build: NpcBuild, catalog: Path, out_dir: Path) -> dict[str, Path]
         path = out_dir / f"{asset_node_name(asset_id)}.glb"
         export_glb(path, texcoords=True)
         written[asset_id] = path
+    if spec.textures.beard_mask:
+        path = out_dir / "beard_mask.png"
+        path.write_bytes(beard_mask_png(build))
+        written["beard_mask"] = path
     return written
+
+
+def beard_mask_png(build: NpcBuild, size: int = 512) -> bytes:
+    """RGB mask in the skin's UV space: one facial-hair zone per channel (moustache, chin,
+    cheeks). Clients mix the hair color in by the recipe's facial hair weights."""
+    import importlib
+    import io
+
+    import numpy as np
+
+    from turingard.tools.assets.schema import PaintStage, SkinPaint
+    from turingard.tools.assets.skin_paint import rasterize_mask
+
+    nodes = [s.node() for s in build.assets.body]
+    channels: list[np.ndarray] = []
+    for i, zone in enumerate(build.spec.textures.beard_mask[:3]):
+        stage = PaintStage(color="#000000", amount=1.0)
+        paint = SkinPaint(
+            id=f"beard_{i}",
+            material="skin",
+            zone=zone.zone,
+            exclude=zone.exclude,
+            feather=zone.feather,
+            grain=0.0,
+            stages={"young": stage, "mature": stage, "old": stage},
+        )
+        channels.append(rasterize_mask(nodes, paint, size))
+    while len(channels) < 3:
+        channels.append(np.zeros((size, size)))
+    rgb = (np.clip(np.stack(channels, axis=-1), 0.0, 1.0) * 255).astype(np.uint8)
+    image: object = importlib.import_module("PIL.Image")
+    img = image.fromarray(rgb, "RGB")  # type: ignore[attr-defined]
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
 
 
 def cmd_build_npc(looks: list[Look], repo_root: Path, out_dir: Path | None = None) -> list[Path]:

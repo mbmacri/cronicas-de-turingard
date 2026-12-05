@@ -240,10 +240,13 @@ actions: [sell.tools, sell.weapons_basic, repair.equipment, craft.prosthesis_iro
 knowledge_topics: [topic.metals, topic.weapons, topic.local_rumors]
 companion_eligible: false
 outfit_sets: [outfit.craftsman_work, outfit.craftsman_feast]   # trabajo y fiesta
-signature: [accessory.leather_apron, accessory.smith_hammer]   # distintivo obligatorio
+signature: [garment.leather_apron, accessory.smith_hammer]     # distintivo obligatorio (prendas, accesorios o un peinado, como hair.tonsure)
+heraldry: null                                                 # settlement | house: de quién son las armas de sus prendas heráldicas
 marks: { soot: 0.8, burns_hands: 0.3 }                         # probabilidad de marcas del oficio
 narrative_tags: [prosthesis_maker, village_heart]
 ```
+
+Implementado en la PoC de multitud (`docs/poc-multitud-pnj.md`), con cinco perfiles en `catalog/npc_profiles/`. El vocabulario de prendas, materiales, colores, peinados, barbas y accesorios está en `catalog/wardrobe.yaml`, y los conjuntos en `catalog/outfits.yaml`. **Cambio a aprobar (5 de diciembre de 2026):** se sumaron el campo `heraldry` y la posibilidad de que el distintivo sea un peinado.
 
 ## 5. Variabilidad visual
 
@@ -330,6 +333,8 @@ appearance:
   posture: posture.sturdy
 ```
 
+La PoC de multitud implementa la receta en `brain/src/turingard/simulation/appearance.py`. Además de lo anterior, guarda los años (`body.years`), el rango y la riqueza concretos, los remiendos y la cantidad de suciedad de cada prenda, y el blasón con su dueño (`heraldry`, `heraldry_owner`). El vello facial usa los ids `none`, `stubble`, `moustache`, `beard` y `full_beard`. Pesa unos 1,2 KB en JSON.
+
 **Descripción para el LLM:** a partir de la receta, el motor arma una descripción breve en el idioma del mundo ("mujer de unos cuarenta años, pelirroja, con una trenza larga, brazos fuertes y un delantal de cuero tiznado") que entra en la ficha del PNJ. El LLM no inventa rasgos físicos: solo usa los de la descripción.
 
 ### 5.7 Cuántas combinaciones
@@ -350,6 +355,8 @@ La receta y los ids de prendas, peinados y accesorios son los mismos en las dos 
 - **Rendimiento:** LOD por distancia, modelos simplificados para los PNJ de fondo lejanos y un máximo de PNJ visibles fijado en la configuración.
 
 ### 6.2 Versión estilizada
+
+> **Cambio a aprobar (5 de diciembre de 2026, PoC de multitud):** la PoC eligió el **generador low-poly propio** como base del estilizado, en lugar de los kits de Quaternius. Usa el mismo mecanismo que el realista: un cuerpo con las 19 formas de mezcla comunes, prendas desde el cuerpo, faldas y piezas rígidas. Los kits traen cuerpos fijos sin formas de mezcla, prendas modeladas para cada cuerpo y atuendos de fantasía sin hábito, saya ni sobreveste. Pueden servir más adelante para peinados. Ver `docs/poc-multitud-pnj.md`, pregunta 6.
 
 - **Kits CC0 modulares de Quaternius:** *Universal Base Characters* (6 cuerpos, 20 peinados, color de piel y ojos ajustables) y *Modular Character Outfits – Fantasy* (12 atuendos en 62 piezas intercambiables, con 3 texturas cada uno). Ambos usan un rig humanoide propio, así que hay que mapearlos al esqueleto estándar.
 - Personajes modulares CC0 de System G6 (caballero, mago, comerciante, herrero, posadero) como complemento.
@@ -377,7 +384,7 @@ Rige la política de licencias del bestiario (CC0, CC-BY, CC-BY-SA, CC-BY-NC y C
 ## 8. Pendientes
 
 - **Culturas regionales:** definir cuántas culturas hay en el mundo (paletas, prendas, nombres) y cómo se reparten por región. Depende de decidir si Turingard es el mundo o un reino (T10).
-- **PoC de multitud:** una base con ~16 formas de mezcla, 6 prendas, 10 peinados y 5 perfiles; generar 50 PNJ al azar, verlos en el visor del celular con un botón de "regenerar" y medir peso y fps con 30 PNJ visibles en Godot. Cubre las dos versiones (estilizada y realista) con las mismas recetas; ver `prompts/poc-multitud-pnj.md` del proyecto.
+- **PoC de multitud: hecha** (`docs/poc-multitud-pnj.md`). Quedan pendientes las faldas con cuerpos extremos, el LOD y la cuantización para multitudes realistas, las regiones y estaciones, y los 110 perfiles restantes.
 - **Mensaje del protocolo** para hacer aparecer un PNJ con su receta (lo define el Agente Protocolo-Godot).
 - **Locales:** nombres visibles de perfiles, prendas, colores y marcas en `es-419`.
 

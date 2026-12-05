@@ -49,25 +49,32 @@ FloatArray = NDArray[np.float64]
 Faces = list[tuple[int, ...]]
 UV = tuple[float, float]
 
-REGIONS: dict[str, str] = {
-    "root": "body_torso",
-    "hips": "body_torso",
-    "spine": "body_torso",
-    "chest": "body_torso",
-    "shoulder_l": "body_torso",
-    "shoulder_r": "body_torso",
-    "neck": "body_neck",
-    "head": "body_head",
-}
-for _s in ("l", "r"):
-    REGIONS |= {
-        f"upperarm_{_s}": f"body_arm_upper_{_s}",
-        f"forearm_{_s}": f"body_arm_lower_{_s}",
-        f"hand_{_s}": f"body_hand_{_s}",
-        f"thigh_{_s}": f"body_leg_upper_{_s}",
-        f"shin_{_s}": f"body_leg_lower_{_s}",
-        f"foot_{_s}": f"body_foot_{_s}",
+
+def _regions() -> dict[str, str]:
+    out = {
+        "root": "body_torso",
+        "hips": "body_torso",
+        "spine": "body_torso",
+        "chest": "body_torso",
+        "shoulder_l": "body_torso",
+        "shoulder_r": "body_torso",
+        "neck": "body_neck",
+        "head": "body_head",
     }
+    for s in ("l", "r"):
+        out |= {
+            f"upperarm_{s}": f"body_arm_upper_{s}",
+            f"forearm_{s}": f"body_arm_lower_{s}",
+            f"hand_{s}": f"body_hand_{s}",
+            f"thigh_{s}": f"body_leg_upper_{s}",
+            f"shin_{s}": f"body_leg_lower_{s}",
+            f"foot_{s}": f"body_foot_{s}",
+        }
+    return out
+
+
+REGIONS: dict[str, str] = _regions()
+"""Dominant bone -> body region node."""
 REGION_NODES: tuple[str, ...] = tuple(sorted(set(REGIONS.values())))
 
 
@@ -157,9 +164,7 @@ def dominant_bones(surface: Surface) -> NDArray[np.int64]:
     return np.argmax(surface.weights, axis=1).astype(np.int64)
 
 
-def face_bone_t(
-    surface: Surface, joints: dict[str, Joint]
-) -> tuple[list[str], list[float]]:
+def face_bone_t(surface: Surface, joints: dict[str, Joint]) -> tuple[list[str], list[float]]:
     """Dominant bone of each face and the face center's position along it (0 head, 1 tail)."""
     names: list[str] = []
     ts: list[float] = []
@@ -204,6 +209,31 @@ def _relax(verts: FloatArray, faces: Faces, passes: int) -> FloatArray:
         nxt = out.copy()
         for i in movable:
             nxt[i] = 0.5 * out[i] + 0.5 * out[list(neighbors[i])].mean(axis=0)
+        out = nxt
+    return out
+
+
+def _relax_boundary(verts: FloatArray, faces: Faces, passes: int) -> FloatArray:
+    """Smooth the open edges of a shell along themselves: body faces cut by bone zones
+    leave a zigzag outline (neckline, cuffs, face opening); this rounds it off."""
+    edges: dict[tuple[int, int], int] = {}
+    for f in faces:
+        for i in range(len(f)):
+            a, b = f[i], f[(i + 1) % len(f)]
+            key = (min(a, b), max(a, b))
+            edges[key] = edges.get(key, 0) + 1
+    nb: dict[int, list[int]] = {}
+    for (a, b), c in edges.items():
+        if c == 1:
+            nb.setdefault(a, []).append(b)
+            nb.setdefault(b, []).append(a)
+    ring = sorted(i for i, n in nb.items() if len(n) == 2)
+    out = verts.copy()
+    for _ in range(passes):
+        nxt = out.copy()
+        for i in ring:
+            a, b = nb[i]
+            nxt[i] = 0.4 * out[i] + 0.3 * (out[a] + out[b])
         out = nxt
     return out
 
@@ -342,9 +372,7 @@ def build_stylized_body(spec: StylizedNpcBody, rig: Rig, seed: int) -> BodySourc
 # --------------------------------------------------------------------------- pieces
 
 
-def build_shell(
-    src: BodySource, spec: ShellSpec, material: str, name: str, seed: int
-) -> Surface:
+def build_shell(src: BodySource, spec: ShellSpec, material: str, name: str, seed: int) -> Surface:
     body = src.body
     joints = src.joint_map()
     bones_of, ts = face_bone_t(body, joints)
@@ -374,6 +402,9 @@ def build_shell(
     if spec.relax:
         base = _relax(base, faces, spec.relax)
         morphed = {m: _relax(v, faces, spec.relax) for m, v in morphed.items()}
+    if spec.edge_smooth:
+        base = _relax_boundary(base, faces, spec.edge_smooth)
+        morphed = {m: _relax_boundary(v, faces, spec.edge_smooth) for m, v in morphed.items()}
     morphs = {m: morphed[m] - base for m in NPC_MORPHS}
     center = np.array([0.0, 0.0, 0.0])
     uvs = _cylinder_uvs(base, faces, center)
@@ -437,7 +468,9 @@ def build_skirt(src: BodySource, spec: SkirtSpec, material: str, name: str) -> S
         w[i, tr] = leg * (1.0 - side)
     morphs = transfer_morphs(v, body, candidates)
     uvs = _cylinder_uvs(v, faces, np.array([0.0, 0.0, 0.0]))
-    return Surface(name, v, faces, w, bones, morphs, [material] * len(faces), [True] * len(faces), uvs)
+    return Surface(
+        name, v, faces, w, bones, morphs, [material] * len(faces), [True] * len(faces), uvs
+    )
 
 
 def build_rigid(
@@ -548,8 +581,15 @@ def build_piece_asset(
             raise KeyError(f"{asset_id}: MakeHuman asset {spec.mh!r} was not extracted")
         mh = src.mh_assets[spec.mh]
         mh = Surface(
-            name, mh.verts, mh.faces, mh.weights, mh.bones, mh.morphs,
-            [spec.material] * len(mh.faces), mh.face_smooth, mh.face_uvs,
+            name,
+            mh.verts,
+            mh.faces,
+            mh.weights,
+            mh.bones,
+            mh.morphs,
+            [spec.material] * len(mh.faces),
+            mh.face_smooth,
+            mh.face_uvs,
         )
         parts.append(cut_surface(mh, spec.cut) if spec.cut else mh)
     for i, shell in enumerate(spec.shells):

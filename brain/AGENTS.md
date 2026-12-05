@@ -14,3 +14,7 @@ Python package `turingard`: the single source of truth of the game. Read `../AGE
   store (`assets/manifest.json` + `.asset-store/`, S3 later). See `../docs/poc-personaje-final.md`.
 - Equipment is never baked into a character: items live in `../catalog/items/` (grip at the
   origin) and attach to the model's `sockets`. See `../docs/poc-enganches-equipo.md`.
+- NPC appearance: recipes come from `turingard.simulation.appearance` (rules in
+  `../catalog/wardrobe.yaml`, parameters in `../config/appearance.yaml`, texts in
+  `../locales/`); shared NPC assets per look come from `../catalog/npc_assets/` via
+  `build-npc`. Never export a model per NPC. See `../docs/poc-multitud-pnj.md`.
