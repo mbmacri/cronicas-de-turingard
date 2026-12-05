@@ -237,6 +237,13 @@ docs/           diseño y arquitectura (fuente de verdad)
 
 - **Código en inglés:** nombres de variables, funciones, clases, módulos, mensajes del protocolo, claves del catálogo, comentarios y mensajes de commit.
 - **Idioma inicial del juego: español latinoamericano** (`es-419`). Luego se agregan traducciones, por lo que todo debe estar preparado para cambiar de idioma con facilidad.
+- **Registro de los diálogos (decidido el 5 de diciembre de 2026): tuteo neutro con trato según el rango social.**
+  - **Base:** tuteo neutro latinoamericano, entendible en toda la región, sin modismos regionales (ni voseo) ni términos modernos.
+  - **Trato jerárquico:** quien le habla a alguien de rango claramente superior usa fórmulas de respeto con el verbo en tercera persona ("¿Qué desea vuestra merced?", "mi señor", "su excelencia"). Entre iguales y hacia abajo, tuteo. No se usan el *vos* ni el *vosotros* arcaicos, para no confundirlos con el voseo ni complicar la conjugación.
+  - **El motor decide el trato, el LLM lo aplica:** la diferencia de rango sale de la escala 0–10 del humanario y el motor la pasa al prompt como instrucción. El trato hacia el héroe cambia con sus títulos y su fama: el mismo posadero que lo tuteaba de joven le dice "vuestra merced" cuando es barón.
+  - **Vocabulario de época** (posada, legua, jornal, maravedí) en lugar de términos modernos.
+  - **Narrador, crónica y diario:** tuteo neutro con tono de crónica. **Interfaz:** tuteo neutro.
+  - Es un parámetro por mundo en `config/`, con este registro como valor por defecto. Los prompts lo aplican con ejemplos.
 - **Textos fijos de interfaz:** archivos gettext (`.po`) en `locales/`, que Godot lee de forma nativa y Python puede leer con Babel. El código solo referencia claves o textos fuente, nunca frases sueltas.
 - **Catálogo:** los identificadores son claves en inglés (por ejemplo, `biome.pine_forest`); los nombres y descripciones visibles van en los archivos de traducción.
 - **Contenido generado por el LLM:**
@@ -316,6 +323,5 @@ docs/           diseño y arquitectura (fuente de verdad)
 - Clasificador de preguntas para revelar fragmentos ocultos.
 - Validación de acciones de la IA contra fichas y catálogo.
 - Formato detallado del catálogo y la configuración, presets y recarga en caliente.
-- Registro del español del juego (voseo, tuteo neutro o un registro arcaico propio de la ambientación medieval).
 - Persistencia de mundos para el modo legado.
 - Control de costo para el jugador (presupuesto de tokens, indicador de consumo).
