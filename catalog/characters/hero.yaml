@@ -9,6 +9,8 @@
 #   box:       center, size, rot; `taper` scales the top (+Y) face.
 # `mirror: true` also builds the right-side copy of a left-side part (_l -> _r).
 id: hero
+character: hero
+look: stylized
 body_plan: humanoid
 seed: 7
 
@@ -30,6 +32,13 @@ materials:
   bandage: {color: "#ddd3bd"}
   scar:    {color: "#a5574c"}
   patch:   {color: "#1e1a17", roughness: 0.6}
+
+sockets:
+  # Attachment points: items carry their grip at the origin (+Z forward, +Y up).
+  grip_r:   {bone: hand_r, position: [-0.755, 1.43, 0.0]}
+  grip_l:   {bone: hand_l, position: [0.752, 1.43, 0.0]}
+  shield_l: {bone: forearm_l, position: [0.58, 1.495, 0.0], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.45, -0.15], rotation: [90, 30, 0]}
 
 parts:
   # ---------------------------------------------------------------- head
@@ -283,16 +292,6 @@ parts:
       - [1.00, 0.022, 0.022]
       - [1.18, 0.019, 0.019]
 
-  # ---------------------------------------------------------------- accessories
-  # The sword lies along +Z in the right fist (rest pose); animations aim it.
-  - {id: grip, kind: box, node: sword, material: leather, bone: hand_r,
-     center: [-0.755, 1.43, 0.0], size: [0.028, 0.028, 0.13]}
-  - {id: pommel, kind: ellipsoid, node: sword, material: gold, bone: hand_r,
-     center: [-0.755, 1.43, -0.075], radii: [0.022, 0.022, 0.022], segments: 6, rings: 4}
-  - {id: crossguard, kind: box, node: sword, material: gold, bone: hand_r,
-     center: [-0.755, 1.43, 0.072], size: [0.026, 0.17, 0.026]}
-  - {id: blade, kind: box, node: sword, material: steel, bone: hand_r,
-     center: [-0.755, 1.43, 0.46], size: [0.012, 0.75, 0.055], rot: [90, 0, 0], taper: [0.3, 0.15]}
 
 age:
   mature:
@@ -318,4 +317,3 @@ variants:
   - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
   - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
   - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}
-  - {id: sword, show: [sword], default: true}

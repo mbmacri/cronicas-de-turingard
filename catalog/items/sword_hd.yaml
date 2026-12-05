@@ -1,0 +1,27 @@
+# Arming sword, realistic look (same item and grip as sword.yaml).
+id: sword_hd
+item: sword
+look: realistic
+slots: [grip_r, back, grip_l]
+materials:
+  leather: {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.1}
+  brass:   {color: "#c9a14a", metallic: 0.9, roughness: 0.35}
+  steel:   {color: "#ffffff", roughness: 1.0, metallic: 1.0, textures: steel, tile: 0.25}
+parts:
+  - id: grip
+    kind: loft
+    node: sword
+    material: leather
+    path: [item]
+    sides: 10
+    smooth: true
+    rings:
+      - [-0.065, 0.015, 0.015]
+      - [0.0, 0.017, 0.017]
+      - [0.065, 0.015, 0.015]
+  - {id: pommel, kind: ellipsoid, node: sword, material: brass, bone: item, smooth: true,
+     center: [0, 0, -0.078], radii: [0.024, 0.024, 0.022], segments: 12, rings: 6}
+  - {id: crossguard, kind: box, node: sword, material: brass, bone: item,
+     center: [0, 0, 0.072], size: [0.026, 0.18, 0.024], taper: [0.8, 1.0]}
+  - {id: blade, kind: box, node: sword, material: steel, bone: item,
+     center: [0, 0, 0.46], size: [0.01, 0.75, 0.05], rot: [90, 0, 0], taper: [0.35, 0.12]}

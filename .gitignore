@@ -25,3 +25,6 @@ saves/
 # OS
 .DS_Store
 Thumbs.db
+
+# Content-addressed store for large assets (see assets/manifest.json)
+.asset-store/

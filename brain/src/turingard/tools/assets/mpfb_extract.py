@@ -84,6 +84,10 @@ def extract(recipe: BaseRecipe, out: Path) -> Path:
         mesh.polygons.foreach_get("loop_total", counts)
         data[f"{key}/face_verts"] = loops
         data[f"{key}/face_counts"] = counts
+        if mesh.uv_layers.active is not None:
+            uvs = np.empty(len(mesh.loops) * 2, dtype=np.float32)
+            mesh.uv_layers.active.data.foreach_get("uv", uvs)
+            data[f"{key}/loop_uvs"] = uvs.reshape(-1, 2)
         names = [g.name for g in obj.vertex_groups]
         weights = np.zeros((len(mesh.vertices), len(names)), dtype=np.float32)
         for vertex in mesh.vertices:

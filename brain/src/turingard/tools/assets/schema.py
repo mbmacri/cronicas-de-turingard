@@ -270,6 +270,55 @@ class AgeSpec(_Strict):
         return tints
 
 
+# --------------------------------------------------------------------------- textures
+
+TextureRole = Literal["base_color", "opacity", "normal", "roughness", "metallic"]
+
+
+class Quilting(_Strict):
+    """Procedural quilted channels baked into normal and color maps (gambesons)."""
+
+    lines: int = Field(default=4, ge=1, le=32)
+    """Stitched channels per texture tile, running along V."""
+    depth: float = Field(default=1.5, gt=0)
+    shade: float = Field(default=0.25, ge=0, le=1)
+
+
+class TextureSet(_Strict):
+    """A material's texture maps: where they come from and how they are prepared."""
+
+    source: Literal["ambientcg", "makehuman", "procedural"]
+    asset: str | None = None
+    """ambientCG asset id (e.g. Chainmail004)."""
+    maps: dict[TextureRole, str] = Field(default_factory=dict[TextureRole, str])
+    """role -> ambientCG map suffix (Color, NormalGL...) or MakeHuman data path."""
+    pattern: Literal["strands"] | None = None
+    """Procedural pattern (source: procedural), generated with the seeded RNG."""
+    seed: int = 0
+    size: int = Field(default=512, ge=64, le=4096)
+    grayscale: bool = False
+    """Store the color as neutral gray so clients tint it (hair that turns white)."""
+    quilting: Quilting | None = None
+    roughness_range: tuple[float, float] = (0.0, 1.0)
+    """Remap the roughness map into [lo, hi] (scanned metals are often too glossy)."""
+    license: str = "CC0-1.0"
+
+    @model_validator(mode="after")
+    def _check(self) -> TextureSet:
+        if self.source == "ambientcg" and not self.asset:
+            raise ValueError("ambientCG texture sets need an asset id")
+        if self.source == "procedural":
+            if self.pattern is None:
+                raise ValueError("procedural texture sets need a pattern")
+        elif "base_color" not in self.maps:
+            raise ValueError("a texture set needs a base_color map")
+        return self
+
+
+class TextureCatalog(_Strict):
+    sets: dict[str, TextureSet]
+
+
 # --------------------------------------------------------------------------- base meshes
 
 
@@ -284,6 +333,8 @@ class BaseRecipe(_Strict):
 
     id: str
     generator: Literal["mpfb"]
+    storage: Literal["git", "store"] = "git"
+    """Where the extracted .npz goes: assets/bases/ in git, or the content store."""
     rig: str
     macro: dict[str, float]
     ages: dict[str, dict[str, float]]
@@ -309,6 +360,72 @@ class Region(_Strict):
     t: tuple[float, float] = (-10.0, 10.0)
 
 
+class Zone(_Strict):
+    """Body faces whose dominant bone matches ``bones`` (globs), within ``t`` along it."""
+
+    bones: list[str]
+    t: tuple[float, float] = (-10.0, 10.0)
+
+
+class Garment(_Strict):
+    """A clothing layer built from the body faces it covers, pushed out by ``offset``,
+    with a closed rim and metric cylindrical UVs (so tiling textures keep real scale)."""
+
+    id: str
+    material: str
+    zones: list[Zone]
+    offset: float = Field(gt=0, le=0.1)
+    covers_body: bool = True
+    """Remove the body faces underneath (false for see-through layers like mail)."""
+    relax: int = Field(default=0, ge=0, le=50)
+    """Laplacian smoothing passes, to soften body detail."""
+    hide: list[Zone] = Field(default_factory=list[Zone])
+    """Extra body zones removed without a shell, when a part replaces them (boot feet)."""
+
+    _id = field_validator("id")(_check_id)
+
+
+class Ellipsoid(_Strict):
+    center: Vec3
+    radii: Vec3
+
+
+class PaintStage(_Strict):
+    color: str
+    amount: float = Field(ge=0, le=1)
+
+    @field_validator("color")
+    @classmethod
+    def _hex(cls, value: str) -> str:
+        if not _HEX.match(value):
+            raise ValueError(f"bad color {value!r}")
+        return value
+
+
+class SkinPaint(_Strict):
+    """Paint into the age textures of a base material (a beard that grows with age).
+    The zone is a 3D ellipsoid in model space (T-pose); ``exclude`` keeps lips or nose
+    clean; ``grain`` breaks the color into stubble-like specks (seeded)."""
+
+    id: str
+    material: str
+    zone: Ellipsoid
+    exclude: list[Ellipsoid] = Field(default_factory=list[Ellipsoid])
+    feather: float = Field(default=0.35, gt=0, le=1)
+    grain: float = Field(default=0.5, ge=0, le=1)
+    stages: dict[str, PaintStage]
+    seed: int = 0
+
+    _id = field_validator("id")(_check_id)
+
+    @field_validator("stages")
+    @classmethod
+    def _stages(cls, stages: dict[str, PaintStage]) -> dict[str, PaintStage]:
+        if set(stages) != set(AGE_STAGES):
+            raise ValueError(f"skin paint needs exactly {AGE_STAGES}")
+        return stages
+
+
 class BaseRef(_Strict):
     """Use an extracted base mesh (assets/bases/<id>.npz) as the model's body."""
 
@@ -325,8 +442,13 @@ class BaseRef(_Strict):
     """extra base asset -> node (default: body)."""
     finger_curl: float = Field(default=0.0, ge=0.0, le=100.0)
     """Degrees each finger joint bends toward the palm (about 70-80 makes a fist)."""
-    eye_iris: str = "pupil"
-    """Material for the front of each eyeball (the rest uses the ``eyes`` material)."""
+    eye_iris: str | None = "pupil"
+    """Material painted on the front of each eyeball; ``None`` keeps the eyes material
+    (textured eyes carry their own iris)."""
+    garments: list[Garment] = Field(default_factory=list[Garment])
+    age_textures: dict[str, dict[str, str]] = Field(default_factory=dict[str, dict[str, str]])
+    """material -> {young|mature|old: texture set}; clients blend the base color by age."""
+    skin_paint: list[SkinPaint] = Field(default_factory=list[SkinPaint])
 
 
 # --------------------------------------------------------------------------- model
@@ -345,9 +467,16 @@ class Variant(_Strict):
 
 class Material(_Strict):
     color: str
+    """Base color, or the tint multiplied with the texture when ``textures`` is set."""
     roughness: float = Field(default=0.85, ge=0.0, le=1.0)
     metallic: float = Field(default=0.0, ge=0.0, le=1.0)
     emissive: float = Field(default=0.0, ge=0.0, le=10.0)
+    textures: str | None = None
+    """Texture set id from catalog/textures.yaml."""
+    tile: float = Field(default=0.25, gt=0)
+    """Meters covered by one texture repeat on surfaces with metric UVs (garments, lofts)."""
+    alpha: Literal["opaque", "mask"] = "opaque"
+    double_sided: bool = False
 
     @field_validator("color")
     @classmethod
@@ -357,13 +486,59 @@ class Material(_Strict):
         return value
 
 
+Look = Literal["stylized", "realistic"]
+
+
+class Socket(_Strict):
+    """Attachment point: a frame glued to ``bone``. Items are authored with their grip at
+    the origin, pointing +Z (blade, shield face) with +Y up; equipping places the item's
+    origin and axes on the socket. Each look of a character tunes its own sockets, so the
+    same items fit every look."""
+
+    bone: str
+    position: Vec3
+    """Model space, rest (T) pose."""
+    rotation: Vec3 = (0.0, 0.0, 0.0)
+    """Euler degrees (Z, then Y, then X) taking item axes to model axes in the rest pose."""
+
+
+class ItemDef(_Strict):
+    """An equippable object (catalog/items/*.yaml), built as its own static .glb."""
+
+    id: str
+    item: str | None = None
+    """Game item this model depicts (defaults to ``id``); one per look."""
+    look: Look = "stylized"
+    slots: list[str] = Field(min_length=1)
+    """Sockets it can attach to, preferred first."""
+    materials: dict[str, Material]
+    parts: list[Part]
+    """Parts use the single bone ``item`` (origin = grip, running along +Z, t in meters)."""
+
+    _id = field_validator("id")(_check_id)
+
+    @model_validator(mode="after")
+    def _check_refs(self) -> ItemDef:
+        for part in self.parts:
+            if part.material not in self.materials:
+                raise ValueError(f"item part {part.id!r}: unknown material {part.material!r}")
+        return self
+
+
 class ModelDef(_Strict):
     id: str
+    character: str | None = None
+    """Game entity this model depicts (defaults to ``id``). Every look of a character must
+    honor the same visual contract: rig, animations, variants and age morphs."""
+    look: Look = "stylized"
     body_plan: BodyPlan
     seed: int = 0
+    storage: Literal["git", "store"] = "git"
+    """Where the generated .glb goes: assets/models/ in git, or the content store."""
     joints: dict[str, tuple[Vec3, Vec3]] = Field(default_factory=dict[str, tuple[Vec3, Vec3]])
     """Per-bone [head, tail] overrides of the standard rig (names and parents stay)."""
     materials: dict[str, Material]
+    sockets: dict[str, Socket] = Field(default_factory=dict[str, Socket])
     base: BaseRef | None = None
     parts: list[Part] = Field(default_factory=list[Part])
     age: AgeSpec | None = None
@@ -382,10 +557,15 @@ class ModelDef(_Strict):
         if self.base is not None:
             used = [r.material for r in self.base.regions] + [self.base.default_material]
             used += list(self.base.assets.values()) + list(self.base.offsets)
-            used += [self.base.eye_iris] if "eyes" in self.base.assets else []
+            if self.base.eye_iris is not None and "eyes" in self.base.assets:
+                used.append(self.base.eye_iris)
+            used += [g.material for g in self.base.garments] + list(self.base.age_textures)
             for material in used:
                 if material not in self.materials:
                     raise ValueError(f"base: unknown material {material!r}")
+        for name, material in self.materials.items():
+            if material.alpha == "mask" and material.textures is None:
+                raise ValueError(f"material {name!r}: alpha mask needs a texture")
         if self.age is not None:
             for material in self.age.tints:
                 if material not in self.materials:

@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from turingard.tools.assets.schema import AGE_STAGES, BaseRef, Rig
+from turingard.tools.assets.schema import AGE_STAGES, BaseRef, Garment, Rig, Zone
 
 FloatArray = NDArray[np.float64]
 Faces = list[tuple[int, ...]]
@@ -77,6 +77,8 @@ class BaseObject:
     verts: dict[str, FloatArray]
     weights: FloatArray
     bones: list[str]
+    face_uvs: list[list[tuple[float, float]]] | None = None
+    """Per-face corner UVs in texture space (MakeHuman layouts), if extracted."""
 
 
 @dataclass(frozen=True)
@@ -94,15 +96,20 @@ def load_base(path: Path) -> BaseData:
     for key in keys:
         flat, counts = d[f"{key}/face_verts"], d[f"{key}/face_counts"]
         faces: Faces = []
+        uvs: list[list[tuple[float, float]]] | None = [] if f"{key}/loop_uvs" in d else None
+        loop_uvs = d.get(f"{key}/loop_uvs")
         k = 0
         for n in counts:
             faces.append(tuple(int(i) for i in flat[k : k + int(n)]))
+            if uvs is not None and loop_uvs is not None:
+                uvs.append([(float(u), float(v)) for u, v in loop_uvs[k : k + int(n)]])
             k += int(n)
         objects[key] = BaseObject(
             faces,
             {s: to_gltf(d[f"{key}/verts_{s}"]) for s in AGE_STAGES},
             d[f"{key}/weights"].astype(np.float64),
             [str(b) for b in d[f"{key}/weight_bones"]],
+            uvs,
         )
     rig = {
         str(n): (str(p), to_gltf(h), to_gltf(t))
@@ -264,6 +271,9 @@ def humanoid_weights(
 # --------------------------------------------------------------------------- pieces
 
 
+UV = tuple[float, float]
+
+
 @dataclass
 class BasePiece:
     part_id: str
@@ -273,6 +283,9 @@ class BasePiece:
     faces: Faces
     face_material: list[str]
     weights: list[dict[str, float]]
+    face_uvs: list[list[UV]] | None = None
+    uv_space: str = "texture"
+    """"texture": UVs are final (MakeHuman layouts); "metric": meters, scaled per material."""
 
 
 def _vertex_normals(verts: FloatArray, faces: Faces) -> FloatArray:
@@ -298,27 +311,170 @@ def _weight_dicts(
     return out
 
 
+@dataclass
+class _Mesh:
+    """Working mesh: all stages share faces, weights and UVs."""
+
+    verts: dict[str, FloatArray]
+    faces: Faces
+    mats: list[str]
+    uvs: list[list[UV]] | None
+    w: FloatArray
+
+
 def _subset(
-    part_id: str,
-    node: str,
-    verts: dict[str, FloatArray],
-    faces: Faces,
-    mats: list[str],
-    keep: list[int],
-    w: FloatArray,
-    names: list[str],
+    part_id: str, node: str, mesh: _Mesh, keep: list[int], names: list[str], uv_space: str
 ) -> BasePiece:
-    used = sorted({i for fi in keep for i in faces[fi]})
+    used = sorted({i for fi in keep for i in mesh.faces[fi]})
     remap = {old: new for new, old in enumerate(used)}
     rows = np.array(used, dtype=np.int64)
     return BasePiece(
         part_id,
         node,
-        {s: v[rows] for s, v in verts.items()},
-        [tuple(remap[i] for i in faces[fi]) for fi in keep],
-        [mats[fi] for fi in keep],
-        _weight_dicts(w, names, rows),
+        {s: v[rows] for s, v in mesh.verts.items()},
+        [tuple(remap[i] for i in mesh.faces[fi]) for fi in keep],
+        [mesh.mats[fi] for fi in keep],
+        _weight_dicts(mesh.w, names, rows),
+        [mesh.uvs[fi] for fi in keep] if mesh.uvs is not None else None,
+        uv_space,
     )
+
+
+def _face_bone_t(
+    mesh: _Mesh, names: list[str], joints: dict[str, tuple[FloatArray, FloatArray]]
+) -> tuple[list[str], list[float]]:
+    dominant: list[str] = []
+    ts: list[float] = []
+    for f in mesh.faces:
+        bone = names[int(np.argmax(mesh.w[list(f)].sum(axis=0)))]
+        head, tail = joints[bone]
+        axis = tail - head
+        center = mesh.verts["young"][list(f)].mean(axis=0)
+        ts.append(float((center - head) @ axis / max(float(axis @ axis), 1e-12)))
+        dominant.append(bone)
+    return dominant, ts
+
+
+def _in_zones(bone: str, t: float, zones: list[Zone]) -> bool:
+    return any(
+        any(fnmatch.fnmatchcase(bone, g) for g in z.bones) and z.t[0] <= t < z.t[1] for z in zones
+    )
+
+
+def _uv_axis(
+    bone: str, joints: dict[str, tuple[FloatArray, FloatArray]]
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
+    """Cylinder for metric UVs: (origin, axis, angle reference a, angle reference b)."""
+    up, front = np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])
+    side = bone[-1] if bone[-2:] in ("_l", "_r") else ""
+    if bone.startswith(("upperarm", "forearm", "hand")):
+        o = joints[f"upperarm_{side}"][0]
+        axis = joints[f"hand_{side}"][1] - o
+        return o, axis / np.linalg.norm(axis), front, up  # seam under the arm
+    if bone.startswith(("thigh", "shin", "foot")):
+        o = joints[f"thigh_{side}"][0]
+        axis = joints[f"shin_{side}"][1] - o
+        return o, axis / np.linalg.norm(axis), np.array([1.0, 0.0, 0.0]), front
+    o = joints["hips"][0]
+    return o, up, np.array([1.0, 0.0, 0.0]), front  # torso: seam at the back
+
+
+def _metric_uvs(
+    verts: FloatArray,
+    faces: Faces,
+    bones: list[str],
+    joints: dict[str, tuple[FloatArray, FloatArray]],
+) -> list[list[UV]]:
+    """Cylindrical UVs in meters around each body part (arm, leg, torso)."""
+    out: list[list[UV]] = []
+    radius_cache: dict[str, float] = {}
+    for f, bone in zip(faces, bones, strict=True):
+        o, axis, ra, rb = _uv_axis(bone, joints)
+        key = f"{o.tobytes().hex()}"
+        p = verts[list(f)] - o
+        along = p @ axis
+        radial = p - np.outer(along, axis)
+        ang = np.arctan2(radial @ ra, radial @ rb)
+        if float(ang.max() - ang.min()) > math.pi:
+            ang = np.where(ang < 0, ang + 2 * math.pi, ang)
+        if key not in radius_cache:
+            radius_cache[key] = max(float(np.linalg.norm(radial, axis=1).mean()), 0.03)
+        r = radius_cache[key]
+        out.append([(float(a * r), float(v)) for a, v in zip(ang, along, strict=True)])
+    return out
+
+
+def _relax(verts: FloatArray, faces: Faces, passes: int) -> FloatArray:
+    """Laplacian smoothing restricted to the vertices of ``faces`` (boundary kept)."""
+    neighbors: dict[int, set[int]] = {}
+    edge_count: dict[tuple[int, int], int] = {}
+    for f in faces:
+        for i in range(len(f)):
+            a, b = f[i], f[(i + 1) % len(f)]
+            neighbors.setdefault(a, set()).add(b)
+            neighbors.setdefault(b, set()).add(a)
+            key = (min(a, b), max(a, b))
+            edge_count[key] = edge_count.get(key, 0) + 1
+    boundary = {i for (a, b), c in edge_count.items() if c == 1 for i in (a, b)}
+    movable = sorted(set(neighbors) - boundary)
+    out = verts.copy()
+    for _ in range(passes):
+        nxt = out.copy()
+        for i in movable:
+            nb = list(neighbors[i])
+            nxt[i] = 0.5 * out[i] + 0.5 * out[nb].mean(axis=0)
+        out = nxt
+    return out
+
+
+def _garment(
+    g: Garment,
+    body: _Mesh,
+    select: list[int],
+    normals: FloatArray,
+    names: list[str],
+    joints: dict[str, tuple[FloatArray, FloatArray]],
+    dominant: list[str],
+    split: dict[str, str],
+) -> list[BasePiece]:
+    """Shell over the selected body faces, with a rim closing the open edges."""
+    faces = [body.faces[fi] for fi in select]
+    bones = [dominant[fi] for fi in select]
+    n_body = len(body.verts["young"])
+    shell = {s: v + normals * g.offset for s, v in body.verts.items()}
+    if g.relax:
+        shell = {s: _relax(v, faces, g.relax) for s, v in shell.items()}
+    inner = {s: v + normals * min(0.003, g.offset / 2) for s, v in body.verts.items()}
+    verts = {s: np.vstack([shell[s], inner[s]]) for s in body.verts}
+    w = np.vstack([body.w, body.w])
+    uvs = _metric_uvs(verts["young"], faces, bones, joints)
+    # Boundary edges appear once among the selected faces (as directed edges a->b).
+    edges: dict[tuple[int, int], int] = {}
+    for fi, f in enumerate(faces):
+        for i in range(len(f)):
+            a, b = f[i], f[(i + 1) % len(f)]
+            edges[(a, b)] = fi
+    rim_faces: Faces = []
+    rim_bones: list[str] = []
+    rim_uvs: list[list[UV]] = []
+    for (a, b), fi in edges.items():
+        if (b, a) in edges:
+            continue
+        rim_faces.append((b, a, a + n_body, b + n_body))
+        rim_bones.append(bones[fi])
+        ua = next(uv for k, uv in zip(faces[fi], uvs[fi], strict=True) if k == a)
+        ub = next(uv for k, uv in zip(faces[fi], uvs[fi], strict=True) if k == b)
+        rim_uvs.append([ub, ua, (ua[0], ua[1] - g.offset), (ub[0], ub[1] - g.offset)])
+    all_faces = faces + rim_faces
+    all_bones = bones + rim_bones
+    mesh = _Mesh(verts, all_faces, [g.material] * len(all_faces), uvs + rim_uvs, w)
+    nodes: dict[str, list[int]] = {}
+    for fi, bone in enumerate(all_bones):
+        nodes.setdefault(split.get(bone, "body"), []).append(fi)
+    return [
+        _subset(f"garment_{g.id}_{node}", node, mesh, keep, names, "metric")
+        for node, keep in sorted(nodes.items())
+    ]
 
 
 def build_base_pieces(
@@ -339,62 +495,65 @@ def build_base_pieces(
                 s: skin(v, raw_w, obj.bones, {**ident, **curl}) for s, v in obj.verts.items()
             }
         verts = {s: skin(v, w, names, xforms) for s, v in stage_verts.items()}
-        faces = obj.faces
-        n_faces = len(faces)
+        mesh = _Mesh(verts, obj.faces, [], obj.face_uvs, w)
+        n_faces = len(obj.faces)
         if key == "body":
-            dominant = [names[int(np.argmax(w[list(f)].sum(axis=0)))] for f in faces]
-            centers = np.array([verts["young"][list(f)].mean(axis=0) for f in faces])
+            dominant, ts = _face_bone_t(mesh, names, joints)
             mats: list[str] = []
             for fi in range(n_faces):
-                bone = dominant[fi]
-                head, tail = joints[bone]
-                axis = tail - head
-                t = float((centers[fi] - head) @ axis / max(float(axis @ axis), 1e-12))
                 material = ref.default_material
                 for region in ref.regions:
-                    if (
-                        any(fnmatch.fnmatchcase(bone, g) for g in region.bones)
-                        and region.t[0] <= t < region.t[1]
-                    ):
+                    if _in_zones(dominant[fi], ts[fi], [Zone(bones=region.bones, t=region.t)]):
                         material = region.material
                         break
                 mats.append(material)
+            mesh.mats = mats
+            normals = _vertex_normals(verts["young"], obj.faces)
+            covered: set[int] = set()
+            for g in ref.garments:
+                select = [fi for fi in range(n_faces) if _in_zones(dominant[fi], ts[fi], g.zones)]
+                if not select:
+                    raise ValueError(f"garment {g.id!r} covers no body faces")
+                pieces += _garment(g, mesh, select, normals, names, joints, dominant, ref.split)
+                if g.covers_body:
+                    covered.update(select)
+                covered.update(
+                    fi for fi in range(n_faces) if _in_zones(dominant[fi], ts[fi], g.hide)
+                )
             offset = np.zeros(len(verts["young"]))
-            for fi, f in enumerate(faces):
+            for fi, f in enumerate(obj.faces):
                 o = ref.offsets.get(mats[fi], 0.0)
                 for i in f:
                     offset[i] = max(offset[i], o)
-            push = _vertex_normals(verts["young"], faces) * offset[:, None]
-            verts = {s: v + push for s, v in verts.items()}
+            mesh.verts = {s: v + normals * offset[:, None] for s, v in verts.items()}
             nodes: dict[str, list[int]] = {}
             for fi in range(n_faces):
-                nodes.setdefault(ref.split.get(dominant[fi], "body"), []).append(fi)
+                if fi not in covered:
+                    nodes.setdefault(ref.split.get(dominant[fi], "body"), []).append(fi)
             for node, keep in sorted(nodes.items()):
-                pieces.append(
-                    _subset(f"base_body_{node}", node, verts, faces, mats, keep, w, names)
-                )
+                pieces.append(_subset(f"base_body_{node}", node, mesh, keep, names, "texture"))
         elif key == "eyes":
-            white, iris = ref.assets["eyes"], ref.eye_iris
-            centers = np.array([verts["young"][list(f)].mean(axis=0) for f in faces])
+            mesh.mats = [ref.assets["eyes"]] * n_faces
+            centers = np.array([verts["young"][list(f)].mean(axis=0) for f in obj.faces])
             for side, sign in (("l", 1.0), ("r", -1.0)):
                 keep = [fi for fi in range(n_faces) if centers[fi, 0] * sign > 0]
-                eye_center = verts["young"][sorted({i for fi in keep for i in faces[fi]})].mean(
-                    axis=0
-                )
-                mats = [white] * n_faces
-                for fi in keep:
-                    d: FloatArray = centers[fi] - eye_center
-                    if float(d[2]) / max(float(np.linalg.norm(d)), 1e-12) > math.cos(
-                        math.radians(38)
-                    ):
-                        mats[fi] = iris
+                if ref.eye_iris is not None:
+                    eye_center = verts["young"][
+                        sorted({i for fi in keep for i in obj.faces[fi]})
+                    ].mean(axis=0)
+                    for fi in keep:
+                        d: FloatArray = centers[fi] - eye_center
+                        if float(d[2]) / max(float(np.linalg.norm(d)), 1e-12) > math.cos(
+                            math.radians(38)
+                        ):
+                            mesh.mats[fi] = ref.eye_iris
                 pieces.append(
-                    _subset(f"base_eye_{side}", f"eye_{side}", verts, faces, mats, keep, w, names)
+                    _subset(f"base_eye_{side}", f"eye_{side}", mesh, keep, names, "texture")
                 )
         else:
-            mats = [ref.assets[key]] * n_faces
+            mesh.mats = [ref.assets[key]] * n_faces
             node = ref.asset_nodes.get(key, "body")
             pieces.append(
-                _subset(f"base_{key}", node, verts, faces, mats, list(range(n_faces)), w, names)
+                _subset(f"base_{key}", node, mesh, list(range(n_faces)), names, "texture")
             )
     return joints, pieces
