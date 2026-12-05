@@ -6,8 +6,8 @@
       "bytes": 921408
     },
     "models/hero_hd.glb": {
-      "sha256": "56a10ee8df3e96fa03b976fd0fde5fd4fe8b7975dd423f673be79f9433278398",
-      "bytes": 3578032
+      "sha256": "3984ec86d31787077700be50d4435c5d6c90b099bcec77f68354f006d5183417",
+      "bytes": 3565012
     },
     "textures/beard/base_color.jpg": {
       "sha256": "5293bef86c1542e09c578cc2e1d1df53c0a5f1d77fc7b761d3ea821d3afb8b02",
@@ -128,6 +128,18 @@
     "textures/steel/roughness.jpg": {
       "sha256": "1074a05de21700df20be0bbc6c78e3b1590334198034341d399478ee371c0c7e",
       "bytes": 8537
+    },
+    "textures/wood/base_color.jpg": {
+      "sha256": "d93d8e35bdf57c56dc5f8f74ba343702e80f4d4d702ba7b4cd491efa4f95df6e",
+      "bytes": 49567
+    },
+    "textures/wood/metallic_roughness.jpg": {
+      "sha256": "c47ed3e22ba729c9ef95cd30ecd81cd00ca8378c73ddbb8fe0e3634b09750cb5",
+      "bytes": 51944
+    },
+    "textures/wood/normal.jpg": {
+      "sha256": "34ee6b85884fde92376f4078b1b7c7bd46c3f25e9543463c9e407ff3843f8dd6",
+      "bytes": 45558
     },
     "textures/wool/base_color.jpg": {
       "sha256": "4511c58f985347b09957f45247ec9e87c99af9ab5ff35dda8a05a2cb0be6138a",

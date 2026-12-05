@@ -86,7 +86,9 @@ input[type=range]{flex:1;height:44px;accent-color:var(--gold)}
     <div class="row"><input id="age" type="range" min="0" max="1" step="0.01" value="0" aria-label="Edad"><span class="val" id="agev">0.00</span></div>
     <div class="ticks"><span>joven</span><span>maduro</span><span>viejo</span></div>
   </div>
-  <h2>Heridas, prótesis y accesorios</h2>
+  <h2>Equipo</h2>
+  <div id="equip"></div>
+  <h2>Heridas y prótesis</h2>
   <div id="variants"></div>
   <div id="meta"></div>
 </aside>
@@ -103,11 +105,14 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 {
 // Filled by turingard.tools.assets.viewer: {id: base64 .glb} (review) or {base, ref} (gallery).
 const MODELS = "__TURINGARD_MODELS__";
+// Equippable items: {id: {b64, item, look, slots}}; attached to the model's socket nodes.
+const ITEMS = "__TURINGARD_ITEMS__";
 const GALLERY = "__TURINGARD_GALLERY__";
 
 const LABELS = {idle:'Reposo', walk:'Caminar', attack:'Atacar', scar_face:'Cicatriz', eye_lost:'Ojo perdido',
   arm_amputated:'Brazo amputado', iron_hand:'Mano de hierro', peg_leg:'Pata de palo', sword:'Espada',
-  left_arm:'Brazo izquierdo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', hero_real:'Héroe realista', hero_hd:'Héroe final', warg:'Huargo'};
+  left_arm:'Brazo izquierdo', grip_r:'mano derecha', grip_l:'mano izquierda', back:'espalda',
+  shield_l:'brazo izquierdo', sword:'Espada', shield:'Escudo', scar_muzzle:'Cicatriz en el hocico', hero:'Héroe', hero_real:'Héroe realista', hero_hd:'Héroe final', warg:'Huargo'};
 const label = id => LABELS[id] || id.replace(/_/g,' ').replace(/^./, c => c.toUpperCase());
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -182,7 +187,10 @@ async function listModels() {
   if (!GALLERY) return Object.keys(MODELS);
   const res = await fetch(GALLERY.base + 'index.json');
   if (!res.ok) throw new Error('index.json: HTTP ' + res.status);
-  return (await res.json()).models.map(m => m.id);
+  const entries = (await res.json()).models;
+  for (const m of entries.filter(m => m.kind === 'item'))
+    ITEMS[m.id] = {url: GALLERY.base + m.file, item: m.item, look: m.look, slots: m.slots};
+  return entries.filter(m => m.kind !== 'item').map(m => m.id);
 }
 
 async function load(id) {
@@ -216,15 +224,19 @@ async function load(id) {
     const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     const state = {};
     for (const v of meta.variants || []) state[v.id] = !!v.default;
-    current = {id, root, meta, mixer, actions, meshes, tintMats, state, loopName:null, bytes:buf.byteLength, tris, size, center, ageUniforms:[]};
+    const equip = {};
+    if ((meta.sockets || {}).grip_r && Object.values(ITEMS).some(i => i.item === 'sword')) equip.grip_r = 'sword';
+    current = {id, root, meta, mixer, actions, meshes, tintMats, state, loopName:null, bytes:buf.byteLength, tris, size, center, ageUniforms:[], equip};
     await setupAgeTextures(current);
     scene.add(root);
     const r = Math.max(size.x, size.z) * 0.9 + 0.3;
     floor.scale.setScalar(r * 1.6); shadow.scale.set(size.x * 0.75 + 0.15, size.z * 0.75 + 0.15, 1);
     mixer.addEventListener('finished', () => play(current.loopName || firstLoop()));
     buildPanel();
+    buildEquipPanel();
     frame();
     applyVariants(); applyAge();
+    await applyEquipment();
     play(actions.idle ? 'idle' : firstLoop());
     status.style.display = 'none';
   } catch (err) {
@@ -303,6 +315,64 @@ function applyAge() {
   $('agev').textContent = age.toFixed(2);
 }
 
+// Equipment: items are authored with the grip at their origin (+Z forward, +Y up) and are
+// parented to the model's socket node, which follows its bone. Mirror: TuringardModel.equip.
+const itemScenes = {};
+function itemFor(logical, look) {
+  const ids = Object.keys(ITEMS).filter(id => ITEMS[id].item === logical);
+  return ids.find(id => ITEMS[id].look === look) || ids[0];
+}
+async function itemScene(id) {
+  if (!itemScenes[id]) {
+    const entry = ITEMS[id];
+    let buf;
+    if (entry.b64) buf = b64ToBuffer(entry.b64);
+    else {
+      const res = await fetch(entry.url);
+      if (!res.ok) throw new Error(entry.url + ': HTTP ' + res.status);
+      buf = await res.arrayBuffer();
+    }
+    itemScenes[id] = (await loader.parseAsync(buf, '')).scene;
+  }
+  return itemScenes[id];
+}
+async function applyEquipment() {
+  const {root, meta, equip} = current;
+  for (const slot of Object.keys(meta.sockets || {})) {
+    const node = root.getObjectByName('socket_' + slot);
+    if (!node) continue;
+    for (const child of [...node.children]) if (child.userData.equipped) node.remove(child);
+    const logical = equip[slot];
+    if (!logical) continue;
+    const id = itemFor(logical, meta.look);
+    if (!id) continue;
+    const obj = (await itemScene(id)).clone(true);
+    obj.userData.equipped = true;
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    node.add(obj);
+  }
+  document.querySelectorAll('#equip .chip').forEach(b => b.setAttribute('aria-pressed', equip[b.dataset.slot] === b.dataset.item));
+}
+function toggleEquip(logical, slot) {
+  const {equip} = current;
+  const on = equip[slot] !== logical;
+  for (const s of Object.keys(equip)) if (equip[s] === logical) delete equip[s];
+  if (on) equip[slot] = logical; else delete equip[slot];
+  applyEquipment();
+}
+function buildEquipPanel() {
+  const sockets = Object.keys(current.meta.sockets || {});
+  const logicals = [...new Set(Object.values(ITEMS).map(i => i.item))];
+  const rows = [];
+  for (const logical of logicals) {
+    const id = itemFor(logical, current.meta.look);
+    const slots = (ITEMS[id] || {slots: []}).slots.filter(s => sockets.includes(s));
+    if (slots.length) rows.push(`<div class="group"><small>${esc(label(logical))}</small><div class="chips">${
+      slots.map(s => `<button class="chip" data-item="${esc(logical)}" data-slot="${esc(s)}" aria-pressed="false">${esc(label(s))}</button>`).join('')}</div></div>`);
+  }
+  $('equip').innerHTML = rows.join('') || '<p class="empty">Este modelo no tiene puntos de enganche.</p>';
+}
+
 // Visibility rule (mirror it in Godot): a node listed in some variant's `show` is visible
 // only while one of those variants is active; any active variant's `hide` hides a node.
 function applyVariants() {
@@ -348,6 +418,7 @@ function buildPanel() {
 
 $('anims').addEventListener('click', e => { const b = e.target.closest('button'); if (b) play(b.dataset.id); });
 $('variants').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) toggleVariant(b.dataset.id); });
+$('equip').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) toggleEquip(b.dataset.item, b.dataset.slot); });
 $('models').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id !== current?.id) load(b.dataset.id); });
 $('age').addEventListener('input', e => { age = +e.target.value; applyAge(); });
 $('speed').addEventListener('input', e => { speed = +e.target.value; $('speedv').textContent = speed.toFixed(2) + '×'; });

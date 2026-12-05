@@ -17,7 +17,7 @@ import numpy as np
 
 from turingard.tools.assets.animation import SampledAnimation
 from turingard.tools.assets.geometry import BuiltGeometry, FloatArray, NodeMesh
-from turingard.tools.assets.schema import ModelDef
+from turingard.tools.assets.schema import ItemDef, ModelDef
 
 
 def bpy_available() -> bool:
@@ -87,7 +87,7 @@ def _image_node(bpy: Any, nodes: Any, path: Path, non_color: bool) -> Any:
     return node
 
 
-def _make_materials(bpy: Any, model: ModelDef, textures: TextureMaps) -> dict[str, Any]:
+def _make_materials(bpy: Any, model: ModelDef | ItemDef, textures: TextureMaps) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for name, spec in model.materials.items():
         mat = bpy.data.materials.new(name)
@@ -221,6 +221,37 @@ def _make_actions(bpy: Any, mathutils: Any, arm: Any, anims: list[SampledAnimati
         pb.location = (0.0, 0.0, 0.0)
 
 
+def _make_sockets(bpy: Any, mathutils: Any, model: ModelDef, arm: Any) -> list[Any]:
+    """Sockets as empties parented to their bone; exported as glTF nodes under the joint
+    (Godot turns them into BoneAttachment3D, three.js keeps them as bone children)."""
+    from turingard.tools.assets.geometry import euler_matrix
+
+    bone_names = {b.name for b in arm.data.bones}
+    conv = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])  # glTF -> Blender
+    empties: list[Any] = []
+    bpy.context.view_layer.update()
+    for name, socket in sorted(model.sockets.items()):
+        if socket.bone not in bone_names:
+            raise ValueError(f"socket {name!r}: unknown bone {socket.bone!r}")
+        empty = bpy.data.objects.new(f"socket_{name}", None)
+        empty.empty_display_size = 0.05
+        bpy.context.scene.collection.objects.link(empty)
+        empty.parent = arm
+        empty.parent_type = "BONE"
+        empty.parent_bone = socket.bone
+        rot = conv @ euler_matrix(socket.rotation) @ conv.T
+        pos = to_blender(np.asarray(socket.position, dtype=np.float64))
+        m = mathutils.Matrix.Identity(4)
+        for i in range(3):
+            for j in range(3):
+                m[i][j] = float(rot[i, j])
+            m[i][3] = float(pos[i])
+        bpy.context.view_layer.update()
+        empty.matrix_world = m
+        empties.append(empty)
+    return empties
+
+
 def assemble_scene(
     model: ModelDef,
     geo: BuiltGeometry,
@@ -235,6 +266,7 @@ def assemble_scene(
     textures = textures or {}
     materials = _make_materials(bpy, model, textures)
     objs = [_make_mesh(bpy, node, arm, materials, bool(textures)) for node in geo.nodes]
+    _make_sockets(bpy, mathutils, model, arm)
     _make_actions(bpy, mathutils, arm, anims)
     meta_json = json.dumps(meta, sort_keys=True, separators=(",", ":"))
     # Scene extras for three.js (gltf.scene.userData); rig node extras for Godot, which
@@ -244,7 +276,46 @@ def assemble_scene(
     return arm, objs
 
 
-def export_glb(path: Path, texcoords: bool = False) -> None:
+def assemble_item_scene(
+    item: ItemDef, nodes: list[NodeMesh], meta: dict[str, object], textures: TextureMaps
+) -> list[Any]:
+    """Static item: meshes under one root empty that carries the metadata (node extras)."""
+    bpy, _ = _modules()
+    _reset(bpy, 30)
+    root = bpy.data.objects.new(item.id, None)
+    bpy.context.scene.collection.objects.link(root)
+    root["turingard"] = json.dumps(meta, sort_keys=True, separators=(",", ":"))
+    bpy.context.scene["turingard"] = root["turingard"]
+    materials = _make_materials(bpy, item, textures)
+    objs: list[Any] = []
+    for node in nodes:
+        mesh = bpy.data.meshes.new(node.name)
+        mesh.from_pydata(
+            [tuple(v) for v in to_blender(node.verts)], [], [list(f) for f in node.faces]
+        )
+        used: list[str] = []
+        for m in node.face_material:
+            if m not in used:
+                used.append(m)
+        for m in used:
+            mesh.materials.append(materials[m])
+        index = {m: i for i, m in enumerate(used)}
+        mesh.polygons.foreach_set("material_index", [index[m] for m in node.face_material])
+        mesh.polygons.foreach_set("use_smooth", node.face_smooth)
+        if textures and node.face_uvs is not None:
+            layer = mesh.uv_layers.new(name="UVMap")
+            layer.data.foreach_set(
+                "uv", [c for corners in node.face_uvs for uv in corners for c in uv]
+            )
+        mesh.update()
+        obj = bpy.data.objects.new(node.name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.parent = root
+        objs.append(obj)
+    return objs
+
+
+def export_glb(path: Path, texcoords: bool = False, skins: bool = True) -> None:
     bpy, _ = _modules()
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -260,13 +331,13 @@ def export_glb(path: Path, texcoords: bool = False) -> None:
         export_cameras=False,
         export_lights=False,
         export_extras=True,
-        export_skins=True,
+        export_skins=skins,
         export_all_influences=False,
         export_morph=True,
         export_morph_normal=False,
         export_morph_tangent=False,
         export_try_sparse_sk=True,
-        export_animations=True,
+        export_animations=skins,
         export_animation_mode="NLA_TRACKS",
         export_force_sampling=True,
         export_frame_step=1,

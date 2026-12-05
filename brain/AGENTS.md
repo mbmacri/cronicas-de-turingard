@@ -12,3 +12,5 @@ Python package `turingard`: the single source of truth of the game. Read `../AGE
   the result; commit the regenerated `../assets/models/`. See `../docs/poc-assets-parametricos.md`.
 - Large assets (HD models, textures, big bases) are not committed: they live in the content
   store (`assets/manifest.json` + `.asset-store/`, S3 later). See `../docs/poc-personaje-final.md`.
+- Equipment is never baked into a character: items live in `../catalog/items/` (grip at the
+  origin) and attach to the model's `sockets`. See `../docs/poc-enganches-equipo.md`.

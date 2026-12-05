@@ -4,7 +4,8 @@
 #
 #   var root := preload("res://models/hero.glb").instantiate()
 #   TuringardModel.apply_age(root, 0.8)                       # 0 young .. 0.5 mature .. 1 old
-#   TuringardModel.apply_variants(root, ["eye_lost", "sword"])
+#   TuringardModel.apply_variants(root, ["eye_lost"])
+#   TuringardModel.equip(root, preload("res://models/items/sword.glb"), "grip_r")
 class_name TuringardModel
 extends RefCounted
 
@@ -80,3 +81,32 @@ static func apply_variants(root: Node, active: Array) -> void:
 		if shown_by.has(name):
 			visible = visible and shown_by[name].any(func(id: String) -> bool: return active.has(id))
 		node.visible = visible
+
+
+## Sockets are glTF nodes named `socket_<name>` parented to a bone (Godot imports them
+## under a BoneAttachment3D, so they follow the animation). Items are authored with the
+## grip at their origin, so attaching one is just adding it as a child of the socket.
+## Returns the attached instance, or null if the model has no such socket.
+static func socket(root: Node, name: String) -> Node3D:
+	return root.find_child("socket_" + name, true, false) as Node3D
+
+
+static func equip(root: Node, item: PackedScene, slot: String) -> Node3D:
+	var node := socket(root, slot)
+	if node == null:
+		return null
+	unequip(root, slot)
+	var instance: Node3D = item.instantiate()
+	instance.set_meta("turingard_equipped", true)
+	node.add_child(instance)
+	return instance
+
+
+static func unequip(root: Node, slot: String) -> void:
+	var node := socket(root, slot)
+	if node == null:
+		return
+	for child in node.get_children():
+		if child.has_meta("turingard_equipped"):
+			node.remove_child(child)
+			child.queue_free()

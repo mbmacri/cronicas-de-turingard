@@ -18,7 +18,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from turingard.tools.assets.build import find_repo_root, hidden_nodes, list_models, prepare
+from turingard.tools.assets.build import (
+    find_repo_root,
+    hidden_nodes,
+    list_items,
+    list_models,
+    prepare,
+    prepare_item,
+)
 from turingard.tools.assets.viewer import gallery_html, review_html
 
 WOUNDS = ["scar_face", "eye_lost", "iron_hand", "peg_leg"]
@@ -67,7 +74,8 @@ def cmd_build(ids: list[str], root: Path | None, out_dir: Path | None) -> list[P
     catalog, models_dir = _paths(root)
     target = out_dir or models_dir
     written: list[Path] = []
-    for model_id in ids or list_models(catalog):
+    model_ids = [i for i in ids if i in list_models(catalog)] if ids else list_models(catalog)
+    for model_id in model_ids:
         inp = prepare(catalog, model_id)
         assemble_scene(
             inp.model, inp.geometry, inp.animations, inp.meta, inp.anim_set.fps, inp.textures
@@ -85,16 +93,45 @@ def cmd_build(ids: list[str], root: Path | None, out_dir: Path | None) -> list[P
         export_glb(path, texcoords=bool(inp.textures))
         written.append(path)
         print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
+    if not ids or any(i in list_items(catalog) for i in ids):
+        written += cmd_build_items(
+            [i for i in ids if i in list_items(catalog)], catalog, models_dir
+        )
     write_manifest(models_dir)
+    return written
+
+
+def cmd_build_items(ids: list[str], catalog: Path, models_dir: Path) -> list[Path]:
+    from turingard.tools.assets.blender_backend import assemble_item_scene, export_glb
+
+    written: list[Path] = []
+    for item_id in ids or list_items(catalog):
+        inp = prepare_item(catalog, item_id)
+        assemble_item_scene(inp.item, inp.nodes, inp.meta, inp.textures)
+        path = models_dir / "items" / f"{item_id}.glb"
+        export_glb(path, texcoords=bool(inp.textures), skins=False)
+        written.append(path)
+        print(f"{path}  {path.stat().st_size / 1024:.1f} KiB")
     return written
 
 
 def write_manifest(models_dir: Path) -> Path:
     """index.json listing the models; the gallery viewer reads it through jsDelivr."""
-    entries = [
-        {"id": p.stem, "file": p.name, "bytes": p.stat().st_size}
-        for p in sorted(models_dir.glob("*.glb"))
-    ]
+    files = sorted(models_dir.glob("*.glb")) + sorted(models_dir.glob("items/*.glb"))
+    from turingard.tools.assets.glb import read_glb
+
+    entries: list[dict[str, object]] = []
+    for p in files:
+        meta = read_glb(p).meta()
+        entry: dict[str, object] = {
+            "id": p.stem,
+            "kind": meta.get("kind", "model"),
+            "file": p.relative_to(models_dir).as_posix(),
+            "bytes": p.stat().st_size,
+        }
+        if entry["kind"] == "item":
+            entry |= {"item": meta["item"], "look": meta["look"], "slots": meta["slots"]}
+        entries.append(entry)
     path = models_dir / "index.json"
     path.write_text(json.dumps({"models": entries}, indent=2) + "\n", encoding="utf-8")
     return path
@@ -148,7 +185,8 @@ def cmd_viewer(
             else:
                 store.export([name], out.parent)
                 urls[model_id] = name
-    out.write_text(review_html(files, urls, embedded), encoding="utf-8")
+    items = sorted((models_dir / "items").glob("*.glb"))
+    out.write_text(review_html(files, urls, embedded, items), encoding="utf-8")
     print(f"{out}  {out.stat().st_size / 1024:.1f} KiB")
     return out
 

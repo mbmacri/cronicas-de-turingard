@@ -1,0 +1,37 @@
+# Round shield, realistic look (same item and strap point as shield.yaml).
+id: shield_hd
+item: shield
+look: realistic
+slots: [shield_l]
+materials:
+  paint:   {color: "#8a3326", roughness: 1.0, textures: wood, tile: 0.4}
+  iron:    {color: "#9aa0a8", roughness: 1.0, metallic: 1.0, textures: steel, tile: 0.25}
+  leather: {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.2}
+parts:
+  - id: board
+    kind: loft
+    node: shield
+    material: paint
+    path: [item]
+    sides: 32
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.025, 0.30, 0.30]
+      - [0.042, 0.30, 0.30]
+  - id: rim
+    kind: loft
+    node: shield
+    material: leather
+    path: [item]
+    sides: 32
+    smooth: true
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.021, 0.306, 0.306]
+      - [0.046, 0.306, 0.306]
+  - {id: boss, kind: ellipsoid, node: shield, material: iron, bone: item, smooth: true,
+     center: [0, 0, 0.042], radii: [0.075, 0.075, 0.055], lat: [0, 90], rot: [90, 0, 0], segments: 20, rings: 6}
+  - {id: strap, kind: box, node: shield, material: leather, bone: item,
+     center: [0, 0, 0.015], size: [0.04, 0.2, 0.02]}

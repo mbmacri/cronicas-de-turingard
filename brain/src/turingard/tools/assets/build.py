@@ -10,11 +10,18 @@ import yaml
 
 from turingard.tools.assets.animation import SampledAnimation, sample_all
 from turingard.tools.assets.base_mesh import BaseData, load_base
-from turingard.tools.assets.geometry import BuiltGeometry, build_geometry
+from turingard.tools.assets.geometry import (
+    BuiltGeometry,
+    NodeMesh,
+    build_geometry,
+    build_item_geometry,
+)
 from turingard.tools.assets.schema import (
     AGE_MORPHS,
     AnimationSet,
     BaseRecipe,
+    ItemDef,
+    Material,
     ModelDef,
     Rig,
     TextureCatalog,
@@ -105,6 +112,58 @@ class BuildInput:
     """material -> role -> prepared image (from the content store)."""
     extra_files: list[str]
     """Store files the model needs beside the .glb (e.g. age skin textures)."""
+
+
+def material_textures(catalog: Path, materials: dict[str, Material]) -> dict[str, dict[str, Path]]:
+    """material -> role -> prepared image path, for materials with a texture set."""
+    textured = {n: m.textures for n, m in materials.items() if m.textures}
+    if not textured:
+        return {}
+    from turingard.tools.assets.textures import set_map_names
+
+    sets = load_texture_catalog(catalog).sets
+    store = AssetStore(catalog.parent)
+    files: dict[str, dict[str, Path]] = {}
+    for material, set_id in textured.items():
+        if set_id not in sets:
+            raise ValueError(f"material {material!r}: unknown texture set {set_id!r}")
+        names = set_map_names(set_id, sets[set_id], store)
+        files[material] = {role: store.named(name) for role, name in names.items()}
+    return files
+
+
+ITEMS_DIR = "items"
+
+
+def list_items(catalog: Path) -> list[str]:
+    return sorted(p.stem for p in (catalog / ITEMS_DIR).glob("*.yaml"))
+
+
+def load_item(catalog: Path, item_id: str) -> ItemDef:
+    return ItemDef.model_validate(_load_yaml(catalog / ITEMS_DIR / f"{item_id}.yaml"))
+
+
+@dataclass(frozen=True)
+class ItemInput:
+    item: ItemDef
+    nodes: list[NodeMesh]
+    meta: dict[str, object]
+    textures: dict[str, dict[str, Path]]
+
+
+def prepare_item(catalog: Path, item_id: str) -> ItemInput:
+    item = load_item(catalog, item_id)
+    meta: dict[str, object] = {
+        "format": META_FORMAT,
+        "kind": "item",
+        "id": item.id,
+        "item": item.item or item.id,
+        "look": item.look,
+        "slots": list(item.slots),
+    }
+    return ItemInput(
+        item, build_item_geometry(item), meta, material_textures(catalog, item.materials)
+    )
 
 
 def resolve_textures(
@@ -211,6 +270,7 @@ def build_meta(model: ModelDef, geo: BuiltGeometry, anim_set: AnimationSet) -> d
         "age": age,
         "variants": variants,
         "hidden_by_default": hidden,
+        "sockets": {name: {"bone": sk.bone} for name, sk in sorted(model.sockets.items())},
     }
 
 

@@ -2,7 +2,8 @@
 # Usage, from a Godot project holding the model and turingard_model.gd:
 #   xvfb-run -a godot --rendering-driver opengl3 --resolution 900x900 \
 #     --script res://render_shots.gd -- res://models/hero_hd.glb out.png \
-#     age=0.0 variants=sword anim=idle time=0.0 yaw=25 textures=/abs/dir
+#     age=0.0 variants=eye_lost anim=idle time=0.0 yaw=25 textures=/abs/dir \
+#     equip=grip_r:res://models/items/sword.glb,shield_l:res://models/items/shield.glb
 # `textures` points at the folder with the age textures listed in the model metadata;
 # the skin is swapped to the closest age stage (a blending ShaderMaterial is the next step).
 extends SceneTree
@@ -15,7 +16,7 @@ var _out := ""
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	var opts := {"age": "0", "variants": "", "anim": "idle", "time": "0", "yaw": "25", "textures": ""}
+	var opts := {"age": "0", "variants": "", "anim": "idle", "time": "0", "yaw": "25", "textures": "", "equip": ""}
 	for a in args.slice(2):
 		var kv := a.split("=", true, 1)
 		opts[kv[0]] = kv[1] if kv.size() > 1 else ""
@@ -30,6 +31,9 @@ func _init() -> void:
 		if not active.has(v):
 			active.append(v)
 	TM.apply_variants(model, active)
+	for pair in String(opts["equip"]).split(",", false):
+		var slot_item := pair.split(":", true, 1)
+		TM.equip(model, load(slot_item[1]) as PackedScene, slot_item[0])
 	TM.apply_age(model, age)
 	_apply_age_textures(model, age, String(opts["textures"]))
 	for player in model.find_children("*", "AnimationPlayer", true, false):
