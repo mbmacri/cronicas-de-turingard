@@ -14,6 +14,7 @@ Design documents (in Spanish) are the source of truth:
 - `docs/dinamica-del-juego.md` — game design.
 - `docs/arquitectura-tecnica.md` — technical architecture.
 - `docs/lore-del-mundo.md` — world name and lore.
+- `docs/bestiario.md` — bestiary and third-party asset licensing policy.
 
 If code and docs disagree, ask before changing the design.
 
