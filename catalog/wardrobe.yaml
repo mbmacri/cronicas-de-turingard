@@ -63,11 +63,13 @@ hair_colors:
   red:        {hex: "#a3481f"}
   blond:      {hex: "#b99657"}
   ash_blond:  {hex: "#a29a85"}
+grey_hair: "#cfccc6"
+skin_tones: ["#efc8a8", "#dca47c", "#bd845a", "#8a5a3b", "#553828"]   # tone 0 .. 1
 facial_hair: [none, stubble, moustache, beard, full_beard]
 accessories:
   accessory.smith_hammer: {socket: grip_r}
-  accessory.halberd:      {socket: grip_r}
-  accessory.staff:        {socket: grip_r}
+  accessory.halberd:      {socket: pole_r}
+  accessory.staff:        {socket: pole_r}
   accessory.cross:        {socket: chest}
   accessory.pouch:        {socket: belt_r}
 dirt:

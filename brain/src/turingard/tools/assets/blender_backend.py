@@ -10,14 +10,15 @@ from __future__ import annotations
 import importlib
 import json
 import math
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 
 from turingard.tools.assets.animation import SampledAnimation
-from turingard.tools.assets.geometry import BuiltGeometry, FloatArray, NodeMesh
-from turingard.tools.assets.schema import ItemDef, ModelDef
+from turingard.tools.assets.geometry import BuiltGeometry, FloatArray, Joint, NodeMesh
+from turingard.tools.assets.schema import ItemDef, Material, ModelDef, NpcAssetSet, Socket
 
 
 def bpy_available() -> bool:
@@ -87,7 +88,17 @@ def _image_node(bpy: Any, nodes: Any, path: Path, non_color: bool) -> Any:
     return node
 
 
-def _make_materials(bpy: Any, model: ModelDef | ItemDef, textures: TextureMaps) -> dict[str, Any]:
+class _HasMaterials(Protocol):
+    @property
+    def materials(self) -> Mapping[str, Material]: ...
+
+
+class _HasSockets(Protocol):
+    @property
+    def sockets(self) -> Mapping[str, Socket]: ...
+
+
+def _make_materials(bpy: Any, model: _HasMaterials, textures: TextureMaps) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for name, spec in model.materials.items():
         mat = bpy.data.materials.new(name)
@@ -221,7 +232,7 @@ def _make_actions(bpy: Any, mathutils: Any, arm: Any, anims: list[SampledAnimati
         pb.location = (0.0, 0.0, 0.0)
 
 
-def _make_sockets(bpy: Any, mathutils: Any, model: ModelDef, arm: Any) -> list[Any]:
+def _make_sockets(bpy: Any, mathutils: Any, model: _HasSockets, arm: Any) -> list[Any]:
     """Sockets as empties parented to their bone; exported as glTF nodes under the joint
     (Godot turns them into BoneAttachment3D, three.js keeps them as bone children)."""
     from turingard.tools.assets.geometry import euler_matrix
@@ -271,6 +282,35 @@ def assemble_scene(
     meta_json = json.dumps(meta, sort_keys=True, separators=(",", ":"))
     # Scene extras for three.js (gltf.scene.userData); rig node extras for Godot, which
     # imports node extras as metadata but ignores scene extras.
+    bpy.context.scene["turingard"] = meta_json
+    arm["turingard"] = meta_json
+    return arm, objs
+
+
+def assemble_npc_scene(
+    name: str,
+    spec: NpcAssetSet,
+    joints: list[Joint],
+    nodes: list[NodeMesh],
+    anims: list[SampledAnimation],
+    meta: dict[str, object],
+    fps: int,
+    with_sockets: bool,
+    textures: TextureMaps | None = None,
+) -> tuple[Any, list[Any]]:
+    """One shared NPC asset (body or piece): the full humanoid skeleton plus its meshes, so
+    clients can bind any piece to the body's skeleton by bone name."""
+    bpy, mathutils = _modules()
+    _reset(bpy, fps)
+    arm = _make_armature(bpy, name, BuiltGeometry(joints, nodes))
+    textures = textures or {}
+    materials = _make_materials(bpy, spec, textures)
+    objs = [_make_mesh(bpy, node, arm, materials, True) for node in nodes]
+    if with_sockets:
+        _make_sockets(bpy, mathutils, spec, arm)
+    if anims:
+        _make_actions(bpy, mathutils, arm, anims)
+    meta_json = json.dumps(meta, sort_keys=True, separators=(",", ":"))
     bpy.context.scene["turingard"] = meta_json
     arm["turingard"] = meta_json
     return arm, objs

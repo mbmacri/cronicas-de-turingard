@@ -261,6 +261,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_tex.add_argument("ids", nargs="*")
     p_tex.add_argument("--makehuman-data", type=Path, default=None)
+    p_npc = sub.add_parser("build-npc", help="shared NPC assets per look (needs bpy)")
+    p_npc.add_argument("looks", nargs="*", choices=["stylized", "realistic", []])
+    p_npc.add_argument("--out-dir", type=Path, default=None)
+    p_npcv = sub.add_parser("npc-viewer", help="NPC crowd review page (recipes + shared assets)")
+    p_npcv.add_argument("looks", nargs="*", default=["stylized", "realistic"])
+    p_npcv.add_argument("--out", type=Path, default=Path("npc_viewer.html"))
     args = parser.parse_args(argv)
 
     if args.cmd == "build":
@@ -269,6 +275,17 @@ def main(argv: list[str] | None = None) -> int:
         cmd_preview(args.id, args.root, args.out)
     elif args.cmd == "viewer":
         cmd_viewer(args.ids, args.root, args.out, args.linked, args.embed_linked)
+    elif args.cmd == "build-npc":
+        from turingard.tools.assets.npc_build import cmd_build_npc
+
+        catalog, _ = _paths(args.root)
+        cmd_build_npc(args.looks, catalog.parent, args.out_dir)
+    elif args.cmd == "npc-viewer":
+        from turingard.tools.assets.npc_viewer import npc_viewer_html
+
+        catalog, _ = _paths(args.root)
+        args.out.write_text(npc_viewer_html(catalog.parent, args.looks), encoding="utf-8")
+        print(f"{args.out}  {args.out.stat().st_size / 1024:.1f} KiB")
     elif args.cmd == "extract-base":
         cmd_extract_base(args.id, args.root)
     elif args.cmd == "fetch-textures":

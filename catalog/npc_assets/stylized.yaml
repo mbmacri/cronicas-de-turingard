@@ -1,0 +1,417 @@
+# Stylized (low-poly) NPC assets: how this look draws every wardrobe id (humanario 6.2).
+# Own generator: a parametric body with all NPC morph targets, garments as shells of the
+# body (they inherit its morphs), skirts and rigid parts. Same ids as realistic.yaml.
+id: npc_stylized
+look: stylized
+seed: 11
+
+materials:
+  # Clients tint per instance (skin tone, cloth color, hair color, wear, dirt).
+  skin:    {color: "#e0b08a"}
+  eye:     {color: "#f2eee6", roughness: 0.4}
+  pupil:   {color: "#2a1d18", roughness: 0.3}
+  mouth:   {color: "#8a463c"}
+  brow:    {color: "#4a2f1f"}
+  cloth:   {color: "#ffffff", double_sided: true}
+  leather: {color: "#ffffff", roughness: 0.7, double_sided: true}
+  straw:   {color: "#d6b56a", double_sided: true}
+  hair:    {color: "#ffffff", roughness: 0.75, double_sided: true}
+  beard:   {color: "#ffffff", roughness: 0.8, double_sided: true}
+
+sockets:
+  grip_r: {bone: hand_r, position: [-0.752, 1.43, 0.0]}
+  grip_l: {bone: hand_l, position: [0.752, 1.43, 0.0]}
+  # Polearms and staffs: shaft upright in the idle pose (rotation solved from the animation).
+  pole_r: {bone: hand_r, position: [-0.752, 1.43, 0.0], rotation: [-146.0, 66.3, -121.7]}
+  back:   {bone: chest, position: [-0.12, 1.42, -0.15], rotation: [90, 30, 0]}
+  chest:  {bone: chest, position: [0.0, 1.37, 0.128]}
+  belt_r: {bone: hips, position: [-0.165, 0.985, 0.06], rotation: [0, -60, 0]}
+
+accessories:
+  accessory.smith_hammer: smith_hammer
+  accessory.halberd: halberd
+  accessory.staff: staff
+  accessory.cross: cross
+  accessory.pouch: pouch
+
+body:
+  kind: parts
+  parts:
+    - id: head
+      kind: loft
+      node: body
+      material: skin
+      path: [head]
+      sides: 12
+      cap_start: flat
+      rings:
+        - [0.00, 0.061, 0.066, 0, 0.000]
+        - [0.10, 0.083, 0.092, 0, 0.020]
+        - [0.30, 0.098, 0.108, 0, 0.015]
+        - [0.55, 0.103, 0.112, 0, 0.006]
+        - [0.80, 0.098, 0.107, 0, 0.000]
+        - [0.95, 0.074, 0.083, 0, -0.005]
+    - {id: nose, kind: box, node: body, material: skin, bone: head,
+       center: [0, 1.700, 0.116], size: [0.031, 0.048, 0.033], taper: [0.5, 0.4], rot: [-12, 0, 0]}
+    - {id: mouth, kind: box, node: body, material: mouth, bone: head,
+       center: [0, 1.652, 0.109], size: [0.035, 0.008, 0.011]}
+    - {id: ear_l, kind: ellipsoid, node: body, material: skin, bone: head, mirror: true,
+       center: [0.101, 1.715, -0.005], radii: [0.018, 0.033, 0.024], segments: 6, rings: 4}
+    - {id: brow_l, kind: box, node: body, material: brow, bone: head, mirror: true,
+       center: [0.044, 1.757, 0.104], size: [0.042, 0.012, 0.013], rot: [0, 18, -6]}
+    - {id: eye_white_l, kind: ellipsoid, node: body, material: eye, bone: head, mirror: true,
+       center: [0.042, 1.728, 0.102], radii: [0.024, 0.018, 0.010], segments: 8, rings: 4}
+    - {id: pupil_l, kind: ellipsoid, node: body, material: pupil, bone: head, mirror: true,
+       center: [0.041, 1.727, 0.109], radii: [0.011, 0.013, 0.006], segments: 6, rings: 3}
+    - id: neck
+      kind: loft
+      node: body
+      material: skin
+      path: [neck, head]
+      sides: 10
+      cap_start: none
+      cap_end: none
+      rings:
+        - [0.0, 0.055, 0.055]
+        - [1.2, 0.050, 0.052]
+    - id: torso
+      kind: loft
+      node: body
+      material: skin
+      path: [hips, spine, chest, neck]
+      sides: 14
+      cap_start: flat
+      cap_end: flat
+      rings:
+        - [-0.75, 0.190, 0.150]
+        - [-0.30, 0.170, 0.127]
+        - [0.30, 0.150, 0.108]
+        - [1.00, 0.145, 0.102]
+        - [1.60, 0.158, 0.110]
+        - [2.30, 0.178, 0.117, 0, 0.008]
+        - [2.75, 0.182, 0.108]
+        - [3.00, 0.145, 0.092]
+        - [3.25, 0.072, 0.065]
+    - id: arm_l
+      kind: loft
+      node: body
+      material: skin
+      mirror: true
+      path: [shoulder_l, upperarm_l, forearm_l, hand_l]
+      sides: 10
+      cap_start: flat
+      cap_end: flat
+      rings:
+        - [0.55, 0.068, 0.068]
+        - [1.00, 0.063, 0.063]
+        - [1.50, 0.054, 0.054]
+        - [1.95, 0.046, 0.046]
+        - [2.05, 0.045, 0.045]
+        - [2.40, 0.042, 0.040]
+        - [2.96, 0.031, 0.029]
+    - {id: hand_l, kind: box, node: body, material: skin, bone: hand_l, mirror: true,
+       center: [0.752, 1.43, 0.0], size: [0.095, 0.036, 0.074]}
+    - {id: thumb_l, kind: box, node: body, material: skin, bone: hand_l, mirror: true,
+       center: [0.728, 1.432, 0.044], size: [0.047, 0.026, 0.023], rot: [0, -30, 0]}
+    - id: leg_l
+      kind: loft
+      node: body
+      material: skin
+      mirror: true
+      path: [thigh_l, shin_l, foot_l]
+      sides: 10
+      cap_end: flat
+      rings:
+        - [0.06, 0.068, 0.072]
+        - [0.30, 0.075, 0.080]
+        - [0.70, 0.064, 0.068]
+        - [1.00, 0.054, 0.058]
+        - [1.06, 0.055, 0.059]
+        - [1.50, 0.047, 0.051]
+        - [1.88, 0.040, 0.044]
+        - [1.98, 0.042, 0.046]
+    - {id: foot_l, kind: box, node: body, material: skin, bone: foot_l, mirror: true,
+       center: [0.10, 0.04, 0.045], size: [0.084, 0.076, 0.22], taper: [0.92, 0.7]}
+
+  morphs:
+    female:
+      - {op: inflate, parts: [torso], center: [0.13, 0.92, 0], radius: 0.17, amount: 0.026, axis_weights: [1, 0.2, 0.6]}
+      - {op: inflate, parts: [torso], center: [-0.13, 0.92, 0], radius: 0.17, amount: 0.026, axis_weights: [1, 0.2, 0.6]}
+      - {op: inflate, parts: [torso], center: [0.072, 1.34, 0.1], radius: 0.085, amount: 0.03, axis_weights: [0.3, 0.4, 1]}
+      - {op: inflate, parts: [torso], center: [-0.072, 1.34, 0.1], radius: 0.085, amount: 0.03, axis_weights: [0.3, 0.4, 1]}
+      - {op: inflate, parts: [torso], center: [0, 1.13, 0], radius: 0.15, amount: -0.016, axis_weights: [1, 0, 1]}
+      - {op: inflate, parts: [torso, "arm_*"], center: [0.16, 1.43, 0], radius: 0.09, amount: -0.014, axis_weights: [1, 0.5, 0.5]}
+      - {op: inflate, parts: [torso, "arm_*"], center: [-0.16, 1.43, 0], radius: 0.09, amount: -0.014, axis_weights: [1, 0.5, 0.5]}
+      - {op: radial, parts: ["arm_*", neck], factor: 0.88}
+      - {op: scale, parts: [hand_l, thumb_l], factor: [0.9, 0.9, 0.9], pivot: [0.752, 1.43, 0]}
+      - {op: scale, parts: [hand_r, thumb_r], factor: [0.9, 0.9, 0.9], pivot: [-0.752, 1.43, 0]}
+      - {op: inflate, parts: [head], center: [0.072, 1.64, 0.04], radius: 0.05, amount: -0.008, axis_weights: [1, 0, 0.3]}
+      - {op: inflate, parts: [head], center: [-0.072, 1.64, 0.04], radius: 0.05, amount: -0.008, axis_weights: [1, 0, 0.3]}
+      - {op: scale, parts: [head, nose, mouth, "ear_*", "brow_*", "eye_white_*", "pupil_*"], factor: [0.96, 0.96, 0.96], pivot: [0, 1.58, 0]}
+    age_mature:
+      - {op: inflate, parts: [torso], center: [0, 1.06, 0.05], radius: 0.2, amount: 0.02, axis_weights: [0.6, 0.2, 1.0]}
+    age_old:
+      - {op: inflate, parts: [torso], center: [0, 1.02, 0.05], radius: 0.2, amount: 0.026, axis_weights: [0.6, 0.2, 1.0]}
+      - {op: radial, parts: ["arm_*", "leg_*"], factor: 0.88}
+      - {op: scale, parts: [nose], factor: [1.15, 1.12, 1.25], pivot: [0, 1.70, 0.105]}
+      - {op: scale, parts: ["ear_*"], factor: [1.0, 1.2, 1.15], pivot: [0, 1.715, -0.005]}
+      - {op: bend, pivot: [0, 1.12, 0], angle: 9, y_start: 1.12, y_full: 1.5}
+    weight_plus:
+      - {op: radial, parts: [torso], factor: 1.2}
+      - {op: inflate, parts: [torso], center: [0, 1.06, 0.1], radius: 0.22, amount: 0.055, axis_weights: [0.6, 0.25, 1]}
+      - {op: radial, parts: ["arm_*"], factor: 1.18}
+      - {op: radial, parts: ["leg_*"], factor: 1.15}
+      - {op: radial, parts: [neck], factor: 1.18}
+      - {op: inflate, parts: [head], center: [0.07, 1.665, 0.05], radius: 0.06, amount: 0.012}
+      - {op: inflate, parts: [head], center: [-0.07, 1.665, 0.05], radius: 0.06, amount: 0.012}
+      - {op: inflate, parts: [head], center: [0, 1.615, 0.05], radius: 0.06, amount: 0.01}
+    weight_minus:
+      - {op: radial, parts: [torso], factor: 0.86}
+      - {op: radial, parts: ["arm_*"], factor: 0.85}
+      - {op: radial, parts: ["leg_*"], factor: 0.87}
+      - {op: radial, parts: [neck], factor: 0.88}
+      - {op: inflate, parts: [head], center: [0.07, 1.67, 0.05], radius: 0.06, amount: -0.008}
+      - {op: inflate, parts: [head], center: [-0.07, 1.67, 0.05], radius: 0.06, amount: -0.008}
+    muscle_plus:
+      - {op: radial, parts: ["arm_*"], factor: 1.2}
+      - {op: inflate, parts: [torso], center: [0.07, 1.36, 0.1], radius: 0.09, amount: 0.018, axis_weights: [0.4, 0.3, 1]}
+      - {op: inflate, parts: [torso], center: [-0.07, 1.36, 0.1], radius: 0.09, amount: 0.018, axis_weights: [0.4, 0.3, 1]}
+      - {op: inflate, parts: [torso, "arm_*"], center: [0.17, 1.43, 0], radius: 0.09, amount: 0.02}
+      - {op: inflate, parts: [torso, "arm_*"], center: [-0.17, 1.43, 0], radius: 0.09, amount: 0.02}
+      - {op: radial, parts: ["leg_*"], factor: 1.08}
+      - {op: radial, parts: [neck], factor: 1.15}
+    muscle_minus:
+      - {op: radial, parts: ["arm_*"], factor: 0.86}
+      - {op: radial, parts: ["leg_*"], factor: 0.92}
+      - {op: inflate, parts: [torso, "arm_*"], center: [0.17, 1.43, 0], radius: 0.09, amount: -0.01}
+      - {op: inflate, parts: [torso, "arm_*"], center: [-0.17, 1.43, 0], radius: 0.09, amount: -0.01}
+    face_00:  # jaw width
+      - {op: inflate, parts: [head], center: [0.075, 1.64, 0.03], radius: 0.06, amount: 0.014, axis_weights: [1, 0, 0.2]}
+      - {op: inflate, parts: [head], center: [-0.075, 1.64, 0.03], radius: 0.06, amount: 0.014, axis_weights: [1, 0, 0.2]}
+    face_01:  # face length
+      - {op: scale, parts: [head, nose, mouth, "ear_*", "brow_*", "eye_white_*", "pupil_*"], factor: [1, 1.07, 1], pivot: [0, 1.58, 0]}
+    face_02:  # nose size
+      - {op: scale, parts: [nose], factor: [1.35, 1.25, 1.4], pivot: [0, 1.70, 0.105]}
+    face_03:  # nose length
+      - {op: scale, parts: [nose], factor: [0.9, 1.45, 1.1], pivot: [0, 1.72, 0.105]}
+    face_04:  # cheekbones
+      - {op: inflate, parts: [head], center: [0.07, 1.70, 0.075], radius: 0.045, amount: 0.01}
+      - {op: inflate, parts: [head], center: [-0.07, 1.70, 0.075], radius: 0.045, amount: 0.01}
+    face_05:  # chin
+      - {op: inflate, parts: [head, mouth], center: [0, 1.615, 0.09], radius: 0.05, amount: 0.016, axis_weights: [0.3, 0.4, 1]}
+    face_06:  # brow ridge
+      - {op: inflate, parts: [head, "brow_*"], center: [0, 1.765, 0.1], radius: 0.06, amount: 0.012, axis_weights: [0.2, 0.2, 1]}
+    face_07:  # head width
+      - {op: scale, parts: [head, nose, mouth, "ear_*", "brow_*", "eye_white_*", "pupil_*"], factor: [1.08, 1, 1], pivot: [0, 1.7, 0]}
+    face_08:  # eye size
+      - {op: scale, parts: [eye_white_l, pupil_l], factor: [1.3, 1.3, 1.1], pivot: [0.042, 1.728, 0.102]}
+      - {op: scale, parts: [eye_white_r, pupil_r], factor: [1.3, 1.3, 1.1], pivot: [-0.042, 1.728, 0.102]}
+    face_09:  # eye spacing
+      - {op: scale, parts: ["eye_white_*", "pupil_*", "brow_*"], factor: [1.18, 1, 1], pivot: [0, 1.73, 0.1]}
+    face_10:  # mouth width
+      - {op: scale, parts: [mouth], factor: [1.45, 1.3, 1], pivot: [0, 1.652, 0.109]}
+    face_11:  # ears
+      - {op: scale, parts: [ear_l], factor: [1.3, 1.35, 1.3], pivot: [0.101, 1.715, -0.005]}
+      - {op: scale, parts: [ear_r], factor: [1.3, 1.35, 1.3], pivot: [-0.101, 1.715, -0.005]}
+
+garments:
+  garment.shirt:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r, body_arm_lower_l, body_arm_lower_r]
+    shells:
+      - {parts: [torso, "arm_*"], offset: 0.005,
+         zones: [{bones: [hips, spine, chest, "shoulder_*", "upperarm_*"]}, {bones: ["forearm_*"], t: [-1, 0.9]}, {bones: [neck], t: [-1, 0.2]}]}
+  garment.hose:
+    material: cloth
+    covers: [body_leg_upper_l, body_leg_upper_r, body_leg_lower_l, body_leg_lower_r]
+    shells:
+      - {parts: ["leg_*"], offset: 0.004, zones: [{bones: ["thigh_*", "shin_*"]}]}
+  garment.shoes:
+    material: leather
+    covers: [body_foot_l, body_foot_r]
+    shells:
+      - {parts: ["foot_*", "leg_*"], offset: 0.007, zones: [{bones: ["foot_*"]}, {bones: ["shin_*"], t: [0.85, 2]}]}
+  garment.tunic:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r]
+    shells:
+      - {parts: [torso, "arm_*"], offset: 0.011,
+         zones: [{bones: [spine, chest, "shoulder_*"]}, {bones: [hips], t: [0.2, 2]}, {bones: ["upperarm_*"], t: [-1, 0.75]}, {bones: [neck], t: [-1, 0.1]}]}
+    skirts:
+      - {top: 1.03, bottom: 0.55, margin: 0.022, flare: 0.05, rings: 6, sides: 16}
+  garment.kirtle:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r]
+    shells:
+      - {parts: [torso, "arm_*"], offset: 0.011,
+         zones: [{bones: [spine, chest, "shoulder_*", "upperarm_*"]}, {bones: [hips], t: [0.2, 2]}, {bones: ["forearm_*"], t: [-1, 0.45]}, {bones: [neck], t: [-1, 0.1]}]}
+    skirts:
+      - {top: 1.03, bottom: 0.09, margin: 0.024, flare: 0.13, rings: 8, sides: 18, leg_follow: 0.35}
+  garment.surcoat:
+    material: cloth
+    covers: []
+    shells:
+      - {parts: [torso], offset: 0.02,
+         zones: [{bones: [spine, chest]}, {bones: [hips], t: [0.2, 2]}, {bones: [neck], t: [-1, 0.05]}]}
+    skirts:
+      - {top: 1.04, bottom: 0.36, margin: 0.05, top_margin: 0.024, flare: 0.13, rings: 7, sides: 18, leg_follow: 0.4}
+  garment.habit:
+    material: cloth
+    covers: [body_torso, body_arm_upper_l, body_arm_upper_r, body_arm_lower_l, body_arm_lower_r]
+    shells:
+      - {parts: [torso, "arm_*"], offset: 0.016,
+         zones: [{bones: [spine, chest, "shoulder_*", "upperarm_*"]}, {bones: [hips], t: [0.2, 2]}, {bones: ["forearm_*"], t: [-1, 0.95]}, {bones: [neck], t: [-1, 0.25]}]}
+      - {parts: [torso, neck], offset: 0.034, zones: [{bones: [chest], t: [0.55, 2]}, {bones: ["shoulder_*"]}, {bones: [neck], t: [-1, 0.45]}]}
+    skirts:
+      - {top: 1.03, bottom: 0.05, margin: 0.03, top_margin: 0.018, flare: 0.15, rings: 8, sides: 18, leg_follow: 0.3}
+  garment.leather_apron:
+    material: leather
+    shells:
+      - {parts: [torso], offset: 0.026, front_only: 0.35, zones: [{bones: [spine]}, {bones: [chest], t: [-1, 0.75]}, {bones: [hips], t: [0.2, 2]}]}
+    skirts:
+      - {top: 1.02, bottom: 0.48, margin: 0.06, top_margin: 0.03, flare: 0.04, rings: 5, sides: 8, arc: 150, leg_follow: 0.3}
+  garment.coif:
+    material: cloth
+    hides_hair: true
+    shells:
+      - {parts: [head], offset: 0.012, zones: [{bones: [head], t: [0.12, 2]}],
+         exclude: [{center: [0, 1.69, 0.12], radius: 0.088}]}
+  garment.hood:
+    material: cloth
+    hides_hair: true
+    covers: [body_neck]
+    shells:
+      - {parts: [head], offset: 0.032, relax: 2, zones: [{bones: [head], t: [0.0, 2]}],
+         exclude: [{center: [0, 1.69, 0.13], radius: 0.098}]}
+      - {parts: [torso, neck], offset: 0.03, relax: 1, zones: [{bones: [chest], t: [0.6, 2]}, {bones: ["shoulder_*"]}, {bones: [neck]}]}
+  garment.straw_hat:
+    material: straw
+    parts:
+      - id: brim
+        kind: loft
+        node: hat
+        material: straw
+        path: [head]
+        sides: 16
+        cap_start: flat
+        cap_end: flat
+        rings:
+          - [0.84, 0.215, 0.215, 0, -0.008]
+          - [0.88, 0.215, 0.215, 0, -0.008]
+      - id: crown
+        kind: loft
+        node: hat
+        material: straw
+        path: [head]
+        sides: 12
+        cap_start: none
+        cap_end: flat
+        rings:
+          - [0.80, 0.112, 0.120, 0, -0.008]
+          - [1.10, 0.100, 0.106, 0, -0.008]
+          - [1.22, 0.080, 0.086, 0, -0.008]
+
+hair:
+  hair.bald: {material: hair}
+  hair.tonsure:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.012, zones: [{bones: [head], t: [0.42, 0.93]}],
+         exclude: [{center: [0, 1.71, 0.11], radius: 0.08}, {center: [0, 1.86, -0.01], radius: 0.075}]}
+  hair.crop:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.011, zones: [{bones: [head], t: [0.5, 2]}],
+         exclude: [{center: [0, 1.715, 0.115], radius: 0.075}]}
+  hair.short_messy:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.02, jitter: 0.6, zones: [{bones: [head], t: [0.45, 2]}],
+         exclude: [{center: [0, 1.71, 0.115], radius: 0.075}]}
+  hair.short_wavy:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.024, jitter: 0.3, relax: 1, zones: [{bones: [head], t: [0.36, 2]}],
+         exclude: [{center: [0, 1.70, 0.115], radius: 0.08}]}
+  hair.curly:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.034, jitter: 0.5, zones: [{bones: [head], t: [0.38, 2]}],
+         exclude: [{center: [0, 1.70, 0.12], radius: 0.082}]}
+  hair.bob:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.026, relax: 2, zones: [{bones: [head], t: [0.12, 2]}],
+         exclude: [{center: [0, 1.69, 0.12], radius: 0.092}]}
+  hair.bob_short:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.022, relax: 1, zones: [{bones: [head], t: [0.26, 2]}],
+         exclude: [{center: [0, 1.70, 0.12], radius: 0.088}]}
+  hair.long:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.022, relax: 1, zones: [{bones: [head], t: [0.2, 2]}],
+         exclude: [{center: [0, 1.69, 0.12], radius: 0.09}]}
+    parts:
+      - {id: back, kind: box, node: hair, material: hair, bone: head,
+         center: [0, 1.56, -0.095], size: [0.17, 0.26, 0.045], taper: [1.25, 1.1],
+         weights: {head: 0.7, neck: 0.3}}
+  hair.ponytail:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.015, zones: [{bones: [head], t: [0.42, 2]}],
+         exclude: [{center: [0, 1.71, 0.115], radius: 0.078}]}
+    parts:
+      - {id: tie, kind: ellipsoid, node: hair, material: hair, bone: head,
+         center: [0, 1.70, -0.118], radii: [0.03, 0.03, 0.03], segments: 6, rings: 3}
+      - {id: tail, kind: ellipsoid, node: hair, material: hair, bone: head,
+         center: [0, 1.58, -0.135], radii: [0.032, 0.12, 0.03], rot: [-12, 0, 0], segments: 7, rings: 5,
+         weights: {head: 0.6, neck: 0.4}}
+  hair.braid_long:
+    material: hair
+    shells:
+      - {parts: [head], offset: 0.014, zones: [{bones: [head], t: [0.42, 2]}],
+         exclude: [{center: [0, 1.71, 0.115], radius: 0.078}]}
+    parts:
+      - {id: braid_0, kind: ellipsoid, node: hair, material: hair, bone: head,
+         center: [0, 1.66, -0.118], radii: [0.032, 0.045, 0.03], segments: 6, rings: 4}
+      - {id: braid_1, kind: ellipsoid, node: hair, material: hair, bone: neck,
+         center: [0, 1.58, -0.11], radii: [0.03, 0.045, 0.028], segments: 6, rings: 4}
+      - {id: braid_2, kind: ellipsoid, node: hair, material: hair, bone: chest,
+         center: [0, 1.50, -0.125], radii: [0.028, 0.045, 0.026], segments: 6, rings: 4}
+      - {id: braid_3, kind: ellipsoid, node: hair, material: hair, bone: chest,
+         center: [0, 1.42, -0.135], radii: [0.025, 0.045, 0.024], segments: 6, rings: 4}
+      - {id: braid_end, kind: ellipsoid, node: hair, material: hair, bone: chest,
+         center: [0, 1.35, -0.14], radii: [0.018, 0.03, 0.018], segments: 6, rings: 3}
+
+facial_hair:
+  none: {material: beard}
+  stubble:
+    material: beard
+    shells:
+      - {parts: [head], offset: 0.003, zones: [{bones: [head], t: [0.0, 0.33]}], front_only: -0.2,
+         exclude: [{center: [0, 1.75, -0.06], radius: 0.12}]}
+  moustache:
+    material: beard
+    parts:
+      - {id: moustache, kind: box, node: beard, material: beard, bone: head,
+         center: [0, 1.668, 0.118], size: [0.06, 0.012, 0.016], taper: [1.3, 1.0], rot: [0, 0, 0]}
+  beard:
+    material: beard
+    shells:
+      - {parts: [head], offset: 0.012, jitter: 0.3, zones: [{bones: [head], t: [-1, 0.3]}], front_only: -0.1,
+         exclude: [{center: [0, 1.74, -0.06], radius: 0.12}, {center: [0, 1.655, 0.12], radius: 0.022}]}
+    parts:
+      - {id: moustache, kind: box, node: beard, material: beard, bone: head,
+         center: [0, 1.668, 0.118], size: [0.058, 0.011, 0.014], taper: [1.3, 1.0]}
+  full_beard:
+    material: beard
+    shells:
+      - {parts: [head], offset: 0.02, jitter: 0.4, zones: [{bones: [head], t: [-1, 0.42]}], front_only: -0.3,
+         exclude: [{center: [0, 1.76, -0.07], radius: 0.12}, {center: [0, 1.655, 0.12], radius: 0.02}]}
+    parts:
+      - {id: chin, kind: ellipsoid, node: beard, material: beard, bone: head,
+         center: [0, 1.60, 0.07], radii: [0.06, 0.05, 0.05], lat: [-90, 40], segments: 8, rings: 4}
+      - {id: moustache, kind: box, node: beard, material: beard, bone: head,
+         center: [0, 1.668, 0.12], size: [0.064, 0.013, 0.016], taper: [1.3, 1.0]}

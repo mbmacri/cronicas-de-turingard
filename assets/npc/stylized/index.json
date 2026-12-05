@@ -1,0 +1,333 @@
+{
+ "format": 1,
+ "look": "stylized",
+ "morphs": [
+  "female",
+  "age_mature",
+  "age_old",
+  "weight_plus",
+  "weight_minus",
+  "muscle_plus",
+  "muscle_minus",
+  "face_00",
+  "face_01",
+  "face_02",
+  "face_03",
+  "face_04",
+  "face_05",
+  "face_06",
+  "face_07",
+  "face_08",
+  "face_09",
+  "face_10",
+  "face_11"
+ ],
+ "regions": [
+  "body_arm_lower_l",
+  "body_arm_lower_r",
+  "body_arm_upper_l",
+  "body_arm_upper_r",
+  "body_foot_l",
+  "body_foot_r",
+  "body_hand_l",
+  "body_hand_r",
+  "body_head",
+  "body_leg_lower_l",
+  "body_leg_lower_r",
+  "body_leg_upper_l",
+  "body_leg_upper_r",
+  "body_neck",
+  "body_torso"
+ ],
+ "sockets": {
+  "back": {
+   "bone": "chest"
+  },
+  "belt_r": {
+   "bone": "hips"
+  },
+  "chest": {
+   "bone": "chest"
+  },
+  "grip_l": {
+   "bone": "hand_l"
+  },
+  "grip_r": {
+   "bone": "hand_r"
+  },
+  "pole_r": {
+   "bone": "hand_r"
+  }
+ },
+ "body": "body.glb",
+ "pieces": {
+  "garment.coif": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [],
+   "hides_hair": true,
+   "file": "garment_coif.glb"
+  },
+  "garment.habit": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_torso",
+    "body_arm_upper_l",
+    "body_arm_upper_r",
+    "body_arm_lower_l",
+    "body_arm_lower_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_habit.glb"
+  },
+  "garment.hood": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_neck"
+   ],
+   "hides_hair": true,
+   "file": "garment_hood.glb"
+  },
+  "garment.hose": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_leg_upper_l",
+    "body_leg_upper_r",
+    "body_leg_lower_l",
+    "body_leg_lower_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_hose.glb"
+  },
+  "garment.kirtle": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_torso",
+    "body_arm_upper_l",
+    "body_arm_upper_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_kirtle.glb"
+  },
+  "garment.leather_apron": {
+   "category": "garment",
+   "material": "leather",
+   "covers": [],
+   "hides_hair": false,
+   "file": "garment_leather_apron.glb"
+  },
+  "garment.shirt": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_torso",
+    "body_arm_upper_l",
+    "body_arm_upper_r",
+    "body_arm_lower_l",
+    "body_arm_lower_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_shirt.glb"
+  },
+  "garment.shoes": {
+   "category": "garment",
+   "material": "leather",
+   "covers": [
+    "body_foot_l",
+    "body_foot_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_shoes.glb"
+  },
+  "garment.straw_hat": {
+   "category": "garment",
+   "material": "straw",
+   "covers": [],
+   "hides_hair": false,
+   "file": "garment_straw_hat.glb"
+  },
+  "garment.surcoat": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [],
+   "hides_hair": false,
+   "file": "garment_surcoat.glb"
+  },
+  "garment.tunic": {
+   "category": "garment",
+   "material": "cloth",
+   "covers": [
+    "body_torso",
+    "body_arm_upper_l",
+    "body_arm_upper_r"
+   ],
+   "hides_hair": false,
+   "file": "garment_tunic.glb"
+  },
+  "hair.bald": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": null
+  },
+  "hair.bob": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_bob.glb"
+  },
+  "hair.bob_short": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_bob_short.glb"
+  },
+  "hair.braid_long": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_braid_long.glb"
+  },
+  "hair.crop": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_crop.glb"
+  },
+  "hair.curly": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_curly.glb"
+  },
+  "hair.long": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_long.glb"
+  },
+  "hair.ponytail": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_ponytail.glb"
+  },
+  "hair.short_messy": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_short_messy.glb"
+  },
+  "hair.short_wavy": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_short_wavy.glb"
+  },
+  "hair.tonsure": {
+   "category": "hair",
+   "material": "hair",
+   "covers": [],
+   "hides_hair": false,
+   "file": "hair_tonsure.glb"
+  },
+  "beard": {
+   "category": "facial_hair",
+   "material": "beard",
+   "covers": [],
+   "hides_hair": false,
+   "file": "beard.glb"
+  },
+  "full_beard": {
+   "category": "facial_hair",
+   "material": "beard",
+   "covers": [],
+   "hides_hair": false,
+   "file": "full_beard.glb"
+  },
+  "moustache": {
+   "category": "facial_hair",
+   "material": "beard",
+   "covers": [],
+   "hides_hair": false,
+   "file": "moustache.glb"
+  },
+  "none": {
+   "category": "facial_hair",
+   "material": "beard",
+   "covers": [],
+   "hides_hair": false,
+   "file": null
+  },
+  "stubble": {
+   "category": "facial_hair",
+   "material": "beard",
+   "covers": [],
+   "hides_hair": false,
+   "file": "stubble.glb"
+  }
+ },
+ "accessories": {
+  "accessory.cross": "cross",
+  "accessory.halberd": "halberd",
+  "accessory.pouch": "pouch",
+  "accessory.smith_hammer": "smith_hammer",
+  "accessory.staff": "staff"
+ },
+ "materials": {
+  "beard": {
+   "color": "#ffffff",
+   "roughness": 0.8,
+   "double_sided": true
+  },
+  "brow": {
+   "color": "#4a2f1f"
+  },
+  "cloth": {
+   "color": "#ffffff",
+   "double_sided": true
+  },
+  "eye": {
+   "color": "#f2eee6",
+   "roughness": 0.4
+  },
+  "hair": {
+   "color": "#ffffff",
+   "roughness": 0.75,
+   "double_sided": true
+  },
+  "leather": {
+   "color": "#ffffff",
+   "roughness": 0.7,
+   "double_sided": true
+  },
+  "mouth": {
+   "color": "#8a463c"
+  },
+  "pupil": {
+   "color": "#2a1d18",
+   "roughness": 0.3
+  },
+  "skin": {
+   "color": "#e0b08a"
+  },
+  "straw": {
+   "color": "#d6b56a",
+   "double_sided": true
+  }
+ }
+}

@@ -1,0 +1,17 @@
+# Halberd, realistic look. Grip at the origin (a third up the shaft), shaft along +Z.
+id: halberd_hd
+item: halberd
+look: realistic
+slots: [pole_r]
+materials:
+  wood: {color: "#ffffff", roughness: 1.0, textures: wood, tile: 0.3}
+  iron: {color: "#9aa0a8", roughness: 1.0, metallic: 1.0, textures: steel, tile: 0.2}
+parts:
+  - {id: shaft, kind: loft, node: halberd, material: wood, path: [item], sides: 14,
+     rings: [[-0.62, 0.016, 0.016], [1.30, 0.015, 0.015]]}
+  - {id: blade, kind: box, node: halberd, material: iron, bone: item,
+     center: [0, 0.075, 1.17], size: [0.008, 0.13, 0.22], taper: [1.0, 0.6]}
+  - {id: hook, kind: box, node: halberd, material: iron, bone: item,
+     center: [0, -0.05, 1.2], size: [0.008, 0.07, 0.04], taper: [1.0, 0.2], rot: [180, 0, 0]}
+  - {id: spike, kind: box, node: halberd, material: iron, bone: item,
+     center: [0, 0, 1.39], size: [0.02, 0.18, 0.02], taper: [0.1, 0.1], rot: [90, 0, 0]}

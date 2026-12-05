@@ -19,6 +19,72 @@
       "bytes": 200952
     },
     {
+      "id": "cross",
+      "kind": "item",
+      "file": "items/cross.glb",
+      "bytes": 2660,
+      "item": "cross",
+      "look": "stylized",
+      "slots": [
+        "chest"
+      ]
+    },
+    {
+      "id": "cross_hd",
+      "kind": "item",
+      "file": "items/cross_hd.glb",
+      "bytes": 150812,
+      "item": "cross",
+      "look": "realistic",
+      "slots": [
+        "chest"
+      ]
+    },
+    {
+      "id": "halberd",
+      "kind": "item",
+      "file": "items/halberd.glb",
+      "bytes": 6232,
+      "item": "halberd",
+      "look": "stylized",
+      "slots": [
+        "pole_r"
+      ]
+    },
+    {
+      "id": "halberd_hd",
+      "kind": "item",
+      "file": "items/halberd_hd.glb",
+      "bytes": 171704,
+      "item": "halberd",
+      "look": "realistic",
+      "slots": [
+        "pole_r"
+      ]
+    },
+    {
+      "id": "pouch",
+      "kind": "item",
+      "file": "items/pouch.glb",
+      "bytes": 2664,
+      "item": "pouch",
+      "look": "stylized",
+      "slots": [
+        "belt_r"
+      ]
+    },
+    {
+      "id": "pouch_hd",
+      "kind": "item",
+      "file": "items/pouch_hd.glb",
+      "bytes": 169480,
+      "item": "pouch",
+      "look": "realistic",
+      "slots": [
+        "belt_r"
+      ]
+    },
+    {
       "id": "shield",
       "kind": "item",
       "file": "items/shield.glb",
@@ -38,6 +104,54 @@
       "look": "realistic",
       "slots": [
         "shield_l"
+      ]
+    },
+    {
+      "id": "smith_hammer",
+      "kind": "item",
+      "file": "items/smith_hammer.glb",
+      "bytes": 5020,
+      "item": "smith_hammer",
+      "look": "stylized",
+      "slots": [
+        "grip_r",
+        "grip_l",
+        "belt_r"
+      ]
+    },
+    {
+      "id": "smith_hammer_hd",
+      "kind": "item",
+      "file": "items/smith_hammer_hd.glb",
+      "bytes": 170112,
+      "item": "smith_hammer",
+      "look": "realistic",
+      "slots": [
+        "grip_r",
+        "grip_l",
+        "belt_r"
+      ]
+    },
+    {
+      "id": "staff",
+      "kind": "item",
+      "file": "items/staff.glb",
+      "bytes": 9452,
+      "item": "staff",
+      "look": "stylized",
+      "slots": [
+        "pole_r"
+      ]
+    },
+    {
+      "id": "staff_hd",
+      "kind": "item",
+      "file": "items/staff_hd.glb",
+      "bytes": 167532,
+      "item": "staff",
+      "look": "realistic",
+      "slots": [
+        "pole_r"
       ]
     },
     {

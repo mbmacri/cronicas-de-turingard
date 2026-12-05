@@ -1,0 +1,12 @@
+# Belt pouch, stylized look. Origin at the belt loop, +Y up, facing +Z (outward).
+id: pouch
+item: pouch
+look: stylized
+slots: [belt_r]
+materials:
+  leather: {color: "#5a3a22"}
+parts:
+  - {id: bag, kind: box, node: pouch, material: leather, bone: item,
+     center: [0, -0.05, 0.02], size: [0.075, 0.085, 0.04], taper: [0.85, 0.85]}
+  - {id: flap, kind: box, node: pouch, material: leather, bone: item,
+     center: [0, -0.02, 0.042], size: [0.078, 0.035, 0.006]}

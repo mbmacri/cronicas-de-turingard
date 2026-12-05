@@ -121,6 +121,8 @@ class Wardrobe(_Strict):
     garments: dict[str, GarmentDef]
     hair_styles: dict[str, dict[str, object]]
     hair_colors: dict[str, HexColor]
+    grey_hair: str
+    skin_tones: list[str] = Field(min_length=2)
     facial_hair: list[str]
     accessories: dict[str, AccessoryDef]
     dirt: dict[str, HexColor]
