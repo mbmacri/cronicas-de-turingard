@@ -489,6 +489,42 @@ class Material(_Strict):
 Look = Literal["stylized", "realistic"]
 
 
+class Socket(_Strict):
+    """Attachment point: a frame glued to ``bone``. Items are authored with their grip at
+    the origin, pointing +Z (blade, shield face) with +Y up; equipping places the item's
+    origin and axes on the socket. Each look of a character tunes its own sockets, so the
+    same items fit every look."""
+
+    bone: str
+    position: Vec3
+    """Model space, rest (T) pose."""
+    rotation: Vec3 = (0.0, 0.0, 0.0)
+    """Euler degrees (Z, then Y, then X) taking item axes to model axes in the rest pose."""
+
+
+class ItemDef(_Strict):
+    """An equippable object (catalog/items/*.yaml), built as its own static .glb."""
+
+    id: str
+    item: str | None = None
+    """Game item this model depicts (defaults to ``id``); one per look."""
+    look: Look = "stylized"
+    slots: list[str] = Field(min_length=1)
+    """Sockets it can attach to, preferred first."""
+    materials: dict[str, Material]
+    parts: list[Part]
+    """Parts use the single bone ``item`` (origin = grip, running along +Z, t in meters)."""
+
+    _id = field_validator("id")(_check_id)
+
+    @model_validator(mode="after")
+    def _check_refs(self) -> ItemDef:
+        for part in self.parts:
+            if part.material not in self.materials:
+                raise ValueError(f"item part {part.id!r}: unknown material {part.material!r}")
+        return self
+
+
 class ModelDef(_Strict):
     id: str
     character: str | None = None
@@ -502,6 +538,7 @@ class ModelDef(_Strict):
     joints: dict[str, tuple[Vec3, Vec3]] = Field(default_factory=dict[str, tuple[Vec3, Vec3]])
     """Per-bone [head, tail] overrides of the standard rig (names and parents stay)."""
     materials: dict[str, Material]
+    sockets: dict[str, Socket] = Field(default_factory=dict[str, Socket])
     base: BaseRef | None = None
     parts: list[Part] = Field(default_factory=list[Part])
     age: AgeSpec | None = None

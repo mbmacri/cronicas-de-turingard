@@ -279,15 +279,21 @@ docs/           diseño y arquitectura (fuente de verdad)
 - **Decisión:** el juego y el motor se desarrollan en **estilo estilizado** (low-poly, liviano). La versión realista de los personajes se trabaja después sin tocar la lógica ni la jugabilidad.
 - **La separación ya existe en la arquitectura:** el cerebro en Python maneja **estado** (edad, heridas, equipo) y nunca referencia mallas. Godot traduce ese estado a lo visual con `TuringardModel.apply_age` y `apply_variants`.
 - **Contrato visual por personaje.** Cada modelo declara `character` (la entidad del juego) y `look` (`stylized` o `realistic`). Todas las versiones de un personaje deben compartir:
-  - el plan corporal: mismo esqueleto estándar, mismas animaciones, mismos huesos para enganchar armas;
+  - el plan corporal: mismo esqueleto estándar, mismas animaciones;
+  - los mismos **puntos de enganche** (nombre y hueso), aunque cada versión los ubique distinto;
   - los mismos identificadores de variantes y grupos (heridas, prótesis, accesorios);
   - los morphs de edad (`age_mature`, `age_old`) y el formato de metadatos.
 
   Un test lo verifica. El héroe ya tiene ambas versiones: `hero` (estilizado) y `hero_real` / `hero_hd` (realista).
 - **Reglas para que el cambio de versión no toque la jugabilidad:**
-  - colisiones, cajas de impacto, alturas de cámara y puntos de enganche salen del **esqueleto estándar** (articulaciones del plan corporal), no de la malla;
+  - colisiones, cajas de impacto y alturas de cámara salen del **esqueleto estándar** (articulaciones del plan corporal), no de la malla;
   - el cliente elige la versión con una opción de configuración y carga el modelo por personaje y versión;
   - el equipo del catálogo tiene un id de jugabilidad y una representación visual por versión.
+- **Equipo: puntos de enganche por modelo y punto de agarre por objeto** (PoC en `docs/poc-enganches-equipo.md`):
+  - cada modelo declara `sockets` en su YAML: nombre (`grip_r`, `grip_l`, `shield_l`, `back`), hueso, posición y rotación en pose de reposo. Así el héroe realista, con manos más grandes, ubica la espada distinto que el estilizado sin tocar el objeto;
+  - el generador los exporta como nodos `socket_<nombre>` colgados del hueso. Godot los importa como `BoneAttachment3D` y siguen la animación;
+  - cada objeto vive en `catalog/items/` y se modela con el punto de agarre en el origen (+Z hacia adelante, +Y arriba). Declara su id lógico (`item: sword`), su versión (`look`) y los puntos donde puede ir (`slots`);
+  - equipar es agregar el objeto como hijo del punto de enganche (`TuringardModel.equip`). El cerebro solo dice "espada en `grip_r`"; el cliente elige la versión del objeto que corresponde a la versión del personaje.
 - **Riesgos a vigilar:**
   - las proporciones distintas entre versiones (el estilizado tiene la cabeza grande) pueden hacer que la jugabilidad dependa de medidas de la malla; por eso todo se mide sobre el esqueleto;
   - los escenarios y la iluminación también tendrán su versión realista, con su propio presupuesto de rendimiento.

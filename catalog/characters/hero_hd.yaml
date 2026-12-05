@@ -27,6 +27,13 @@ materials:
   scar:         {color: "#a5574c", roughness: 0.6}
   patch:        {color: "#ffffff", roughness: 1.0, textures: leather, tile: 0.2}
 
+sockets:
+  # Same sockets as hero.yaml, tuned to this body and its armor (mail over gambeson).
+  grip_r:   {bone: hand_r, position: [-0.79, 1.442, 0.021]}
+  grip_l:   {bone: hand_l, position: [0.79, 1.442, 0.021]}
+  shield_l: {bone: forearm_l, position: [0.6, 1.53, 0.021], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.48, -0.19], rotation: [90, 30, 0]}
+
 base:
   id: human_male_hd
   default_material: skin
@@ -243,15 +250,6 @@ parts:
       - [1.00, 0.022, 0.022]
       - [1.15, 0.019, 0.019]
 
-  # ---------------------------------------------------------------- sword
-  - {id: grip, kind: box, node: sword, material: leather, bone: hand_r,
-     center: [-0.79, 1.442, 0.021], size: [0.03, 0.03, 0.13]}
-  - {id: pommel, kind: ellipsoid, node: sword, material: brass, bone: hand_r, smooth: true,
-     center: [-0.79, 1.442, -0.056], radii: [0.024, 0.024, 0.024], segments: 10, rings: 6}
-  - {id: crossguard, kind: box, node: sword, material: brass, bone: hand_r,
-     center: [-0.79, 1.442, 0.093], size: [0.026, 0.18, 0.024]}
-  - {id: blade, kind: box, node: sword, material: steel, bone: hand_r,
-     center: [-0.79, 1.442, 0.481], size: [0.01, 0.75, 0.05], rot: [90, 0, 0], taper: [0.35, 0.12]}
 
 age:
   mature:
@@ -271,4 +269,3 @@ variants:
   - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
   - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
   - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}
-  - {id: sword, show: [sword], default: true}

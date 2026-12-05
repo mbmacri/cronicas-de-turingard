@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -18,13 +19,22 @@ from turingard.tools.assets.base_mesh import (
 )
 from turingard.tools.assets.build import (
     find_repo_root,
+    list_items,
     list_models,
     load_animation_set,
+    load_item,
     load_model,
     load_rig,
     prepare,
+    prepare_item,
 )
-from turingard.tools.assets.geometry import build_geometry, build_piece, euler_matrix
+from turingard.tools.assets.geometry import (
+    ITEM_BONE,
+    build_geometry,
+    build_item_geometry,
+    build_piece,
+    euler_matrix,
+)
 from turingard.tools.assets.glb import read_glb
 from turingard.tools.assets.schema import AGE_MORPHS, LoftPart, ModelDef, Quilting
 from turingard.tools.assets.store import AssetStore, object_key
@@ -286,6 +296,9 @@ def test_every_look_of_a_character_honors_the_same_contract(character: str) -> N
             (v.id, v.group) for v in reference.variants
         }
         assert (other.age is None) == (reference.age is None)
+        assert {n: s.bone for n, s in other.sockets.items()} == {
+            n: s.bone for n, s in reference.sockets.items()
+        }
 
 
 def test_skin_paint_mask_follows_the_3d_zone() -> None:
@@ -369,7 +382,8 @@ def test_hero_hd_garments_cover_and_split_like_the_body() -> None:
     assert "leather_dark" in set(nodes["leg_lower_r"].face_material)  # boots follow the leg
     uvs = nodes["body"].face_uvs
     assert uvs is not None and any(abs(u) > 1.0 for f in uvs for u, _ in f)  # tiling
-    assert "textures" in inp.meta["age"]  # type: ignore[operator]
+    age = inp.meta["age"]
+    assert isinstance(age, dict) and "textures" in age
 
 
 # --------------------------------------------------------------------------- committed .glb
@@ -405,13 +419,100 @@ def test_hero_has_every_wound_variant(model_id: str) -> None:
     assert groups["arm_amputated"] == groups["iron_hand"] == "left_arm"
 
 
+# --------------------------------------------------------------------------- equipment
+
+ALL_ITEMS = list_items(CATALOG)
+
+
+def _node_world(nodes: list[dict[str, Any]], index: int) -> np.ndarray:
+    """World matrix of a glTF node, walking up its parents (rest pose)."""
+    parent: dict[int, int] = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+    world = np.eye(4)
+    k: int | None = index
+    while k is not None:
+        node = nodes[k]
+        local = np.eye(4)
+        x, y, z, w = node.get("rotation", [0.0, 0.0, 0.0, 1.0])
+        local[:3, :3] = [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+        local[:3, :3] *= np.array(node.get("scale", [1.0, 1.0, 1.0]))
+        local[:3, 3] = node.get("translation", [0.0, 0.0, 0.0])
+        world = local @ world
+        k = parent.get(k)
+    return world
+
+
+def test_catalog_has_the_poc_items() -> None:
+    assert {"sword", "sword_hd", "shield", "shield_hd"} <= set(ALL_ITEMS)
+
+
+@pytest.mark.parametrize("model_id", ["hero", "hero_real", "hero_hd"])
+def test_heroes_declare_the_equipment_sockets(model_id: str) -> None:
+    model = load_model(CATALOG, model_id)
+    rig = load_rig(CATALOG, model.body_plan)
+    assert set(model.sockets) == {"grip_r", "grip_l", "shield_l", "back"}
+    assert all(s.bone in rig.bone_names() for s in model.sockets.values())
+
+
+@pytest.mark.parametrize("model_id", ["hero", "hero_real"])
+def test_committed_sockets_sit_where_the_yaml_says(model_id: str) -> None:
+    """Socket nodes hang from their bone and, in rest pose, match the declared transform."""
+    glb = read_glb(MODELS_DIR / f"{model_id}.glb")
+    nodes: list[dict[str, Any]] = glb.json["nodes"]
+    names = [n.get("name") for n in nodes]
+    parent: dict[int, int] = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+    model = load_model(CATALOG, model_id)
+    assert set(glb.meta()["sockets"]) == set(model.sockets)
+    for name, sock in model.sockets.items():
+        index = names.index(f"socket_{name}")
+        assert names[parent[index]] == sock.bone
+        world = _node_world(nodes, index)
+        assert np.allclose(world[:3, 3], sock.position, atol=1e-4)
+        assert np.allclose(world[:3, :3], euler_matrix(sock.rotation), atol=1e-4)
+
+
+@pytest.mark.parametrize("item_id", ALL_ITEMS)
+def test_items_are_static_with_the_grip_at_the_origin(item_id: str) -> None:
+    item = load_item(CATALOG, item_id)
+    nodes = build_item_geometry(item)
+    assert nodes
+    verts = np.concatenate([n.verts for n in nodes])
+    low, high = verts.min(axis=0), verts.max(axis=0)
+    # The grip (or the strap the forearm passes behind) is at the origin: inside the
+    # item's bounds give or take 2 cm, so items are not authored off-center by mistake.
+    assert np.all(low < 0.02) and np.all(high > -0.02), "the grip point must lie on the item"
+    assert all(set(w) == {ITEM_BONE} for n in nodes for w in n.weights)
+    glb = read_glb(MODELS_DIR / "items" / f"{item_id}.glb")
+    assert not glb.joint_names() and not glb.animation_names()
+    meta = glb.meta()
+    assert meta["kind"] == "item" and meta["slots"] == item.slots
+    assert (MODELS_DIR / "items" / f"{item_id}.glb").stat().st_size < SIZE_BUDGET
+
+
+def test_every_item_look_fits_a_hero_socket() -> None:
+    """Each logical item has one definition per look and fits sockets every hero has."""
+    by_item: dict[str, set[str]] = {}
+    sockets = set(load_model(CATALOG, "hero").sockets)
+    for item_id in ALL_ITEMS:
+        item = load_item(CATALOG, item_id)
+        logical = item.item or item.id
+        assert item.look not in by_item.get(logical, set()), f"two {item.look} {logical}s"
+        by_item.setdefault(logical, set()).add(item.look)
+        assert set(item.slots) <= sockets
+    assert all(looks == {"stylized", "realistic"} for looks in by_item.values())
+
+
 # --------------------------------------------------------------------------- viewer
 
 
 def test_review_viewer_embeds_models() -> None:
-    html = review_html([MODELS_DIR / "hero.glb"])
+    html = review_html([MODELS_DIR / "hero.glb"], items=[MODELS_DIR / "items" / "sword.glb"])
     assert "__TURINGARD_" not in html
     assert '"hero":"Z2xURg' in html  # base64 of the b"glTF" magic
+    assert '"sword":{"b64":"Z2xURg' in html
 
 
 def test_gallery_viewer_requires_a_commit_hash() -> None:
@@ -444,3 +545,19 @@ def test_generator_is_byte_deterministic_and_assets_are_fresh(
     else:
         committed = MODELS_DIR / f"{model_id}.glb"
     assert first.read_bytes() == committed.read_bytes(), "generated asset is stale: rebuild it"
+
+
+@pytest.mark.skipif(not _bpy_ready(), reason="needs the optional 'assets' group (bpy)")
+@pytest.mark.parametrize("item_id", ALL_ITEMS)
+def test_items_are_byte_deterministic_and_fresh(item_id: str, tmp_path: Path) -> None:
+    from turingard.tools.assets.cli import cmd_build_items
+
+    try:
+        prepare_item(CATALOG, item_id)
+    except (FileNotFoundError, KeyError):
+        pytest.skip("needs the local content store (textures)")
+    (first,) = cmd_build_items([item_id], CATALOG, tmp_path / "a")
+    (second,) = cmd_build_items([item_id], CATALOG, tmp_path / "b")
+    assert first.read_bytes() == second.read_bytes()
+    committed = MODELS_DIR / "items" / f"{item_id}.glb"
+    assert first.read_bytes() == committed.read_bytes(), "generated item is stale: rebuild it"

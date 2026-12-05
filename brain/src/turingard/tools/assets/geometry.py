@@ -22,6 +22,7 @@ from turingard.tools.assets.schema import (
     BoxPart,
     EllipsoidPart,
     InflateOp,
+    ItemDef,
     LoftPart,
     ModelDef,
     Part,
@@ -594,3 +595,42 @@ def build_geometry(model: ModelDef, rig: Rig, base: BaseData | None = None) -> B
             node.morphs = {m: np.vstack(v) for m, v in morphs.items()}
         nodes.append(node)
     return BuiltGeometry(joints, nodes)
+
+
+ITEM_BONE = "item"
+
+
+def build_item_geometry(item: ItemDef) -> list[NodeMesh]:
+    """Static meshes of an equippable item. Parts reference the virtual bone ``item``:
+    origin at the grip, running along +Z, so loft ``t`` is meters along the item."""
+    joints = {ITEM_BONE: Joint(ITEM_BONE, None, _v((0.0, 0.0, 0.0)), _v((0.0, 0.0, 1.0)))}
+    grouped: dict[str, list[Piece]] = {}
+    order: list[str] = []
+    for part in item.parts:
+        piece = build_piece(part, joints)
+        if piece.node not in grouped:
+            grouped[piece.node] = []
+            order.append(piece.node)
+        grouped[piece.node].append(piece)
+    nodes: list[NodeMesh] = []
+    for name in order:
+        verts: list[FloatArray] = []
+        faces: list[tuple[int, ...]] = []
+        mats: list[str] = []
+        smooth: list[bool] = []
+        weights: list[Weights] = []
+        uvs: list[list[tuple[float, float]]] = []
+        offset = 0
+        for piece in grouped[name]:
+            verts.append(piece.verts)
+            faces += [tuple(i + offset for i in f) for f in piece.faces]
+            mats += [piece.material] * len(piece.faces)
+            smooth += [piece.smooth] * len(piece.faces)
+            weights += piece.weights
+            tile = item.materials[piece.material].tile
+            for fi, f in enumerate(piece.faces):
+                corner = piece.face_uvs[fi] if piece.face_uvs is not None else [(0.0, 0.0)] * len(f)
+                uvs.append([(u / tile, v / tile) for u, v in corner])
+            offset += len(piece.verts)
+        nodes.append(NodeMesh(name, np.vstack(verts), faces, mats, smooth, weights, face_uvs=uvs))
+    return nodes

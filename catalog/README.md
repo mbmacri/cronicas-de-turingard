@@ -8,7 +8,11 @@ Identifiers are English keys (for example `biome.pine_forest`). Player-visible n
 
 - `rigs/<body_plan>.yaml`: standard skeleton per body plan (humanoid, quadruped).
 - `animations/<body_plan>.yaml`: animations shared by every model of that body plan.
-- `characters/*.yaml`, `creatures/*.yaml`: parts, materials, age morphs and variants of each model.
+- `characters/*.yaml`, `creatures/*.yaml`: parts, materials, age morphs, variants and
+  equipment sockets (`sockets`: bone + rest-pose position/rotation) of each model.
+- `items/*.yaml`: equippable items (weapons, shields), one file per look. Authored with the
+  grip at the origin, +Z forward and +Y up, on the virtual bone `item`; `item` is the
+  gameplay id shared by every look and `slots` lists the sockets the item fits.
 - `bases/<id>.yaml`: recipes for realistic base meshes extracted from MakeHuman/MPFB into
   `assets/bases/` (see `docs/poc-base-mpfb.md`).
 

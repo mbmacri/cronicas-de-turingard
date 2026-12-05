@@ -1,0 +1,19 @@
+# Arming sword, stylized look. Items are authored with the grip at the origin, pointing
+# +Z (blade) with +Y up; parts use the virtual bone `item` (t = meters along +Z).
+id: sword
+item: sword
+look: stylized
+slots: [grip_r, back, grip_l]
+materials:
+  leather: {color: "#5a3a22"}
+  gold:    {color: "#d4b04a", metallic: 0.8, roughness: 0.4}
+  steel:   {color: "#c3c9d1", metallic: 0.9, roughness: 0.3}
+parts:
+  - {id: grip, kind: box, node: sword, material: leather, bone: item,
+     center: [0, 0, 0], size: [0.028, 0.028, 0.13]}
+  - {id: pommel, kind: ellipsoid, node: sword, material: gold, bone: item,
+     center: [0, 0, -0.075], radii: [0.022, 0.022, 0.022], segments: 6, rings: 4}
+  - {id: crossguard, kind: box, node: sword, material: gold, bone: item,
+     center: [0, 0, 0.072], size: [0.026, 0.17, 0.026]}
+  - {id: blade, kind: box, node: sword, material: steel, bone: item,
+     center: [0, 0, 0.46], size: [0.012, 0.75, 0.055], rot: [90, 0, 0], taper: [0.3, 0.15]}
