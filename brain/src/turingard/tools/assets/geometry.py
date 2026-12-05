@@ -14,6 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from turingard.core.rng import make_rng
+from turingard.tools.assets.base_mesh import BaseData, build_base_pieces
 from turingard.tools.assets.schema import (
     AGE_MORPHS,
     AgeOp,
@@ -21,6 +22,7 @@ from turingard.tools.assets.schema import (
     BoxPart,
     EllipsoidPart,
     InflateOp,
+    ItemDef,
     LoftPart,
     ModelDef,
     Part,
@@ -55,6 +57,13 @@ class Piece:
     """Per-vertex point on the part axis (used by radial age ops and jitter)."""
     faces: list[tuple[int, ...]]
     weights: list[Weights]
+    face_material: list[str] | None = None
+    """Per-face materials (base meshes); ``None`` means ``material`` everywhere."""
+    morph_base: dict[str, FloatArray] = field(default_factory=dict[str, FloatArray])
+    """age stage -> starting positions before age ops (base meshes bring their own)."""
+    face_uvs: list[list[tuple[float, float]]] | None = None
+    uv_space: str = "metric"
+    """"metric": UVs in meters, divided by the material's ``tile``; "texture": final UVs."""
 
 
 @dataclass
@@ -66,6 +75,7 @@ class NodeMesh:
     face_smooth: list[bool]
     weights: list[Weights]
     morphs: dict[str, FloatArray] = field(default_factory=dict[str, FloatArray])
+    face_uvs: list[list[tuple[float, float]]] | None = None
 
 
 @dataclass
@@ -113,15 +123,23 @@ def mirror_name(name: str) -> str:
     return name.replace("_l_", "_r_") if "_l_" in name else name.replace("_r_", "_l_")
 
 
-def resolve_joints(rig: Rig, model: ModelDef) -> list[Joint]:
+def resolve_joints(
+    rig: Rig, model: ModelDef, base_joints: dict[str, tuple[FloatArray, FloatArray]] | None = None
+) -> list[Joint]:
+    """Joint positions: the rig's defaults, replaced by the base mesh's skeleton (if any),
+    replaced by the model's own ``joints`` overrides."""
     names = set(rig.bone_names())
     unknown = set(model.joints) - names
     if unknown:
         raise ValueError(f"{model.id}: joint overrides for unknown bones {sorted(unknown)}")
     joints: list[Joint] = []
     for bone in rig.bones:
-        head, tail = model.joints.get(bone.name, (bone.head, bone.tail))
-        joints.append(Joint(bone.name, bone.parent, _v(head), _v(tail)))
+        head, tail = _v(bone.head), _v(bone.tail)
+        if base_joints and bone.name in base_joints:
+            head, tail = base_joints[bone.name]
+        if bone.name in model.joints:
+            head, tail = (_v(x) for x in model.joints[bone.name])
+        joints.append(Joint(bone.name, bone.parent, head, tail))
     return joints
 
 
@@ -238,7 +256,43 @@ def build_loft(part: LoftPart, joints: dict[str, Joint]) -> Piece:
         np.array(anchors),
         faces,
         weights,
+        face_uvs=_loft_uvs(part, faces, np.array(anchors), len(part.rings) * n),
     )
+
+
+def _loft_uvs(
+    part: LoftPart, faces: list[tuple[int, ...]], anchors: FloatArray, n_ring_verts: int
+) -> list[list[tuple[float, float]]]:
+    """Metric UVs: U around the loft (mean circumference), V along it (meters)."""
+    n = part.sides
+    centers = anchors[0:n_ring_verts:n]
+    v_ring = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0), axis=1))])
+    circumference = float(np.mean([math.pi * (r[1] + r[2]) for r in part.rings]))
+    out: list[list[tuple[float, float]]] = []
+    for f in faces:
+        ring_corners = [i for i in f if i < n_ring_verts]
+        js = [i % n for i in ring_corners]
+        wrap = bool(js) and max(js) - min(js) > n // 2
+        uv: list[tuple[float, float]] = []
+        for i in f:
+            if i < n_ring_verts:
+                j = i % n
+                if wrap and j < n // 2:
+                    j += n
+                uv.append(((j + 0.5) / n * circumference, float(v_ring[i // n])))
+            else:  # cap tip: average of the ring corners
+                ring_uv = [
+                    (((k % n) + 0.5) / n * circumference, float(v_ring[k // n]))
+                    for k in ring_corners
+                ]
+                uv.append(
+                    (
+                        sum(a for a, _ in ring_uv) / len(ring_uv),
+                        sum(b for _, b in ring_uv) / len(ring_uv),
+                    )
+                )
+        out.append(uv)
+    return out
 
 
 # --------------------------------------------------------------------------- primitives
@@ -296,6 +350,17 @@ def build_ellipsoid(part: EllipsoidPart, joints: dict[str, Joint]) -> Piece:
 
     verts = np.array([center + rot @ (q * radii) for q in local])
     w = _bone_weights(part, joints)
+    # Metric UVs: longitude around Y (seam at the back), latitude up, scaled by the radii.
+    r_h = float((radii[0] + radii[2]) / 2)
+    face_uvs: list[list[tuple[float, float]]] = []
+    for f in faces:
+        lon = np.array([math.atan2(local[i][0], local[i][2]) for i in f])
+        lat = np.array([math.asin(max(-1.0, min(1.0, float(local[i][1])))) for i in f])
+        if float(lon.max() - lon.min()) > math.pi:
+            lon = np.where(lon < 0, lon + 2 * math.pi, lon)
+        face_uvs.append(
+            [(float(a * r_h), float(b * radii[1])) for a, b in zip(lon, lat, strict=True)]
+        )
     return Piece(
         part.id,
         part.node,
@@ -305,6 +370,7 @@ def build_ellipsoid(part: EllipsoidPart, joints: dict[str, Joint]) -> Piece:
         np.tile(center, (len(verts), 1)),
         faces,
         [w] * len(verts),
+        face_uvs=face_uvs,
     )
 
 
@@ -411,9 +477,9 @@ def apply_op(op: AgeOp, verts: FloatArray, anchors: FloatArray) -> FloatArray:
     return verts + direction * fall * op.amount * _v(op.axis_weights)
 
 
-def _age_positions(ops: list[AgeOp], piece: Piece) -> FloatArray:
-    verts = piece.verts.copy()
-    anchors = piece.anchors.copy()
+def _age_positions(ops: list[AgeOp], piece: Piece, stage: str) -> FloatArray:
+    verts = piece.morph_base.get(stage, piece.verts).copy()
+    anchors = verts.copy() if stage in piece.morph_base else piece.anchors.copy()
     for op in ops:
         if _matches(piece.part_id, op.parts):
             new = apply_op(op, verts, anchors)
@@ -426,15 +492,44 @@ def _age_positions(ops: list[AgeOp], piece: Piece) -> FloatArray:
 # --------------------------------------------------------------------------- assembly
 
 
-def build_geometry(model: ModelDef, rig: Rig) -> BuiltGeometry:
+def _base_pieces(
+    model: ModelDef, rig: Rig, base: BaseData | None
+) -> tuple[dict[str, tuple[FloatArray, FloatArray]] | None, list[Piece]]:
+    if model.base is None:
+        return None, []
+    if base is None:
+        raise ValueError(f"{model.id}: base mesh {model.base.id!r} was not loaded")
+    base_joints, raw = build_base_pieces(model.base, base, rig)
+    pieces = [
+        Piece(
+            p.part_id,
+            p.node,
+            p.face_material[0],
+            True,
+            p.verts["young"],
+            p.verts["young"].copy(),
+            p.faces,
+            p.weights,
+            face_material=p.face_material,
+            morph_base={"age_mature": p.verts["mature"], "age_old": p.verts["old"]},
+            face_uvs=p.face_uvs,
+            uv_space=p.uv_space,
+        )
+        for p in raw
+    ]
+    return base_joints, pieces
+
+
+def build_geometry(model: ModelDef, rig: Rig, base: BaseData | None = None) -> BuiltGeometry:
     if model.body_plan != rig.body_plan:
         raise ValueError(
             f"{model.id}: body plan {model.body_plan} does not match rig {rig.body_plan}"
         )
-    joints = resolve_joints(rig, model)
+    base_joints, base_pieces = _base_pieces(model, rig, base)
+    joints = resolve_joints(rig, model, base_joints)
     by_name = {j.name: j for j in joints}
 
-    pieces: list[tuple[Piece, float]] = []
+    pieces: list[tuple[Piece, float]] = [(p, 0.0) for p in base_pieces]
     for part in model.parts:
         piece = build_piece(part, by_name)
         pieces.append((piece, part.jitter))
@@ -473,19 +568,69 @@ def build_geometry(model: ModelDef, rig: Rig) -> BuiltGeometry:
         smooth: list[bool] = []
         weights: list[Weights] = []
         morphs: dict[str, list[FloatArray]] = {m: [] for m in AGE_MORPHS}
+        uvs: list[list[tuple[float, float]]] = []
         offset = 0
         for piece in group:
+            verts.append(piece.verts)
+            faces += [tuple(i + offset for i in f) for f in piece.faces]
+            piece_mats = piece.face_material or [piece.material] * len(piece.faces)
+            mats += piece_mats
+            for fi, f in enumerate(piece.faces):
+                if piece.face_uvs is None:
+                    uvs.append([(0.0, 0.0)] * len(f))
+                    continue
+                corner = piece.face_uvs[fi]
+                if piece.uv_space == "metric":
+                    tile = model.materials[piece_mats[fi]].tile
+                    corner = [(u / tile, v / tile) for u, v in corner]
+                uvs.append(corner)
+            smooth += [piece.smooth] * len(piece.faces)
+            weights += piece.weights
+            if model.age is not None:
+                morphs["age_mature"].append(_age_positions(model.age.mature, piece, "age_mature"))
+                morphs["age_old"].append(_age_positions(model.age.old, piece, "age_old"))
+            offset += len(piece.verts)
+        node = NodeMesh(name, np.vstack(verts), faces, mats, smooth, weights, face_uvs=uvs)
+        if model.age is not None:
+            node.morphs = {m: np.vstack(v) for m, v in morphs.items()}
+        nodes.append(node)
+    return BuiltGeometry(joints, nodes)
+
+
+ITEM_BONE = "item"
+
+
+def build_item_geometry(item: ItemDef) -> list[NodeMesh]:
+    """Static meshes of an equippable item. Parts reference the virtual bone ``item``:
+    origin at the grip, running along +Z, so loft ``t`` is meters along the item."""
+    joints = {ITEM_BONE: Joint(ITEM_BONE, None, _v((0.0, 0.0, 0.0)), _v((0.0, 0.0, 1.0)))}
+    grouped: dict[str, list[Piece]] = {}
+    order: list[str] = []
+    for part in item.parts:
+        piece = build_piece(part, joints)
+        if piece.node not in grouped:
+            grouped[piece.node] = []
+            order.append(piece.node)
+        grouped[piece.node].append(piece)
+    nodes: list[NodeMesh] = []
+    for name in order:
+        verts: list[FloatArray] = []
+        faces: list[tuple[int, ...]] = []
+        mats: list[str] = []
+        smooth: list[bool] = []
+        weights: list[Weights] = []
+        uvs: list[list[tuple[float, float]]] = []
+        offset = 0
+        for piece in grouped[name]:
             verts.append(piece.verts)
             faces += [tuple(i + offset for i in f) for f in piece.faces]
             mats += [piece.material] * len(piece.faces)
             smooth += [piece.smooth] * len(piece.faces)
             weights += piece.weights
-            if model.age is not None:
-                morphs["age_mature"].append(_age_positions(model.age.mature, piece))
-                morphs["age_old"].append(_age_positions(model.age.old, piece))
+            tile = item.materials[piece.material].tile
+            for fi, f in enumerate(piece.faces):
+                corner = piece.face_uvs[fi] if piece.face_uvs is not None else [(0.0, 0.0)] * len(f)
+                uvs.append([(u / tile, v / tile) for u, v in corner])
             offset += len(piece.verts)
-        node = NodeMesh(name, np.vstack(verts), faces, mats, smooth, weights)
-        if model.age is not None:
-            node.morphs = {m: np.vstack(v) for m, v in morphs.items()}
-        nodes.append(node)
-    return BuiltGeometry(joints, nodes)
+        nodes.append(NodeMesh(name, np.vstack(verts), faces, mats, smooth, weights, face_uvs=uvs))
+    return nodes

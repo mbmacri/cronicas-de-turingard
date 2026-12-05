@@ -1,0 +1,201 @@
+# The hero on a realistic MakeHuman/MPFB body (test of public CC0 bases, see
+# docs/poc-base-mpfb.md). Same wounds, prostheses, sockets and animations as hero.yaml.
+# The body comes from assets/bases/human_male.npz: its faces are painted with clothing
+# materials by region and pushed outward; extra garments and props are regular parts.
+id: hero_real
+character: hero
+look: realistic
+body_plan: humanoid
+seed: 7
+
+materials:
+  skin:    {color: "#d9a585", roughness: 0.7}
+  hair:    {color: "#4a2f1f"}
+  eye:     {color: "#f0ece4", roughness: 0.3}
+  pupil:   {color: "#3b2a1c", roughness: 0.2}
+  tunic:   {color: "#4f7040"}
+  trim:    {color: "#c9a640", roughness: 0.6}
+  leather: {color: "#5a3a22"}
+  pants:   {color: "#5b4a3a"}
+  boots:   {color: "#33251a"}
+  gold:    {color: "#d4b04a", metallic: 0.8, roughness: 0.4}
+  steel:   {color: "#c3c9d1", metallic: 0.9, roughness: 0.3}
+  iron:    {color: "#6d737a", metallic: 0.85, roughness: 0.45}
+  wood:    {color: "#8a6a43"}
+  bandage: {color: "#ddd3bd"}
+  scar:    {color: "#a5574c"}
+  patch:   {color: "#1e1a17", roughness: 0.6}
+
+base:
+  id: human_male
+  default_material: skin
+  regions:
+    - {bones: [neck], material: tunic, t: [-1.0, 0.3]}
+    - {bones: [head, neck], material: skin}
+    - {bones: [hips, spine, chest, "shoulder_*"], material: tunic}
+    - {bones: ["upperarm_*"], material: tunic}
+    - {bones: ["forearm_*"], material: leather, t: [0.42, 0.95]}
+    - {bones: ["thigh_*"], material: pants}
+    - {bones: ["shin_*"], material: pants, t: [-1.0, 0.12]}
+    - {bones: ["shin_*", "foot_*"], material: boots}
+  offsets: {tunic: 0.012, leather: 0.01, boots: 0.014, pants: 0.004}
+  split:
+    forearm_l: arm_lower_l
+    hand_l: arm_hand_l
+    forearm_r: arm_lower_r
+    hand_r: arm_hand_r
+    shin_l: leg_lower_l
+    foot_l: leg_lower_l
+    shin_r: leg_lower_r
+    foot_r: leg_lower_r
+  finger_curl: 78
+  assets: {eyes: eye, eyebrows: hair, hair: hair}
+  asset_nodes: {hair: hair}
+
+sockets:
+  # Same sockets as hero.yaml, tuned to this body (items fit every look of the hero).
+  grip_r:   {bone: hand_r, position: [-0.79, 1.442, 0.021]}
+  grip_l:   {bone: hand_l, position: [0.79, 1.442, 0.021]}
+  shield_l: {bone: forearm_l, position: [0.6, 1.51, 0.021], rotation: [-90, 0, 0]}
+  back:     {bone: chest, position: [-0.13, 1.48, -0.16], rotation: [90, 30, 0]}
+
+parts:
+  # ---------------------------------------------------------------- garments
+  - id: skirt
+    kind: loft
+    node: body
+    material: tunic
+    path: [spine]
+    sides: 12
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-1.70, 0.215, 0.165, 0, 0.025]
+      - [-1.20, 0.200, 0.150, 0, 0.025]
+      - [-0.80, 0.186, 0.138, 0, 0.028]
+      - [-0.40, 0.168, 0.130, 0, 0.030]
+  - id: hem
+    kind: loft
+    node: body
+    material: trim
+    path: [spine]
+    sides: 12
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-1.74, 0.219, 0.169, 0, 0.025]
+      - [-1.62, 0.214, 0.164, 0, 0.025]
+  - id: belt
+    kind: loft
+    node: body
+    material: leather
+    path: [spine]
+    sides: 12
+    cap_start: none
+    cap_end: none
+    rings:
+      - [-0.50, 0.176, 0.140, 0, 0.030]
+      - [-0.25, 0.170, 0.136, 0, 0.030]
+  - {id: buckle, kind: box, node: body, material: gold, bone: spine,
+     center: [0, 1.016, 0.172], size: [0.052, 0.042, 0.016]}
+  - id: beard
+    kind: ellipsoid
+    node: body
+    material: hair
+    bone: head
+    center: [0, 1.632, 0.078]
+    radii: [0.066, 0.036, 0.07]
+    lat: [-90, 10]
+    segments: 16
+    rings: 6
+    smooth: true
+    jitter: 0.03
+
+  # ---------------------------------------------------------------- wounds & prostheses
+  - {id: scar_face, kind: box, node: scar_face, material: scar, bone: head,
+     center: [-0.05, 1.665, 0.128], size: [0.009, 0.055, 0.014], rot: [0, -35, 22]}
+  - {id: eye_patch, kind: ellipsoid, node: eye_patch, material: patch, bone: head,
+     center: [0.031, 1.689, 0.148], radii: [0.027, 0.023, 0.012], segments: 8, rings: 4}
+  - id: patch_strap
+    kind: loft
+    node: eye_patch
+    material: patch
+    path: [head]
+    sides: 12
+    cap_start: none
+    cap_end: none
+    rings:
+      - [0.25, 0.084, 0.118, 0, 0.033]
+      - [0.29, 0.083, 0.117, 0, 0.033]
+  - id: stump_l
+    kind: loft
+    node: stump_l
+    material: bandage
+    path: [upperarm_l, forearm_l]
+    cap_start: flat
+    rings:
+      - [0.97, 0.050, 0.050]
+      - [1.20, 0.046, 0.046]
+      - [1.30, 0.038, 0.038]
+  - id: iron_cuff_l
+    kind: loft
+    node: iron_hand_l
+    material: iron
+    path: [forearm_l, hand_l]
+    cap_start: flat
+    cap_end: flat
+    rings:
+      - [0.82, 0.042, 0.040]
+      - [1.04, 0.040, 0.038]
+  - {id: iron_palm_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.785, 1.442, 0.021], size: [0.09, 0.04, 0.085]}
+  - {id: iron_fingers_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.85, 1.438, 0.021], size: [0.05, 0.03, 0.078], taper: [1.0, 0.9]}
+  - {id: iron_thumb_l, kind: box, node: iron_hand_l, material: iron, bone: hand_l,
+     center: [0.762, 1.445, 0.072], size: [0.05, 0.028, 0.024], rot: [0, -30, 0]}
+  - {id: iron_rivet_l, kind: ellipsoid, node: iron_hand_l, material: gold, bone: hand_l,
+     center: [0.785, 1.464, 0.021], radii: [0.012, 0.006, 0.012], segments: 6, rings: 2}
+  - id: peg_strap_r
+    kind: loft
+    node: peg_leg_r
+    material: leather
+    path: [thigh_r, shin_r]
+    cap_start: flat
+    rings:
+      - [0.92, 0.066, 0.070]
+      - [1.10, 0.062, 0.066]
+      - [1.16, 0.050, 0.050]
+  - id: peg_r
+    kind: loft
+    node: peg_leg_r
+    material: wood
+    path: [shin_r]
+    sides: 6
+    cap_end: flat
+    rings:
+      - [0.15, 0.040, 0.040]
+      - [0.30, 0.028, 0.028]
+      - [1.00, 0.022, 0.022]
+      - [1.15, 0.019, 0.019]
+
+
+age:
+  mature:
+    - {op: inflate, parts: [base_body_body, skirt, belt, buckle], center: [0, 1.05, 0.09],
+       radius: 0.2, amount: 0.02, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: scale, parts: [beard], factor: [1.05, 1.45, 1.08], pivot: [0, 1.66, 0.078]}
+  old:
+    - {op: inflate, parts: [base_body_body, skirt, belt, buckle], center: [0, 1.02, 0.09],
+       radius: 0.2, amount: 0.028, axis_weights: [0.6, 0.2, 1.0]}
+    - {op: scale, parts: [beard], factor: [1.12, 2.4, 1.18], pivot: [0, 1.66, 0.078]}
+    - {op: bend, pivot: [0, 1.12, 0], angle: 9, y_start: 1.12, y_full: 1.5}
+  tints:
+    hair: {young: "#4a2f1f", mature: "#76665a", old: "#dcd9d2"}
+    skin: {young: "#d9a585", mature: "#d2a083", old: "#cfa48c"}
+
+variants:
+  - {id: scar_face, show: [scar_face]}
+  - {id: eye_lost, show: [eye_patch], hide: [eye_l]}
+  - {id: arm_amputated, group: left_arm, show: [stump_l], hide: [arm_lower_l, arm_hand_l]}
+  - {id: iron_hand, group: left_arm, show: [iron_hand_l], hide: [arm_hand_l]}
+  - {id: peg_leg, show: [peg_leg_r], hide: [leg_lower_r]}

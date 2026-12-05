@@ -17,7 +17,7 @@ import numpy as np
 
 from turingard.tools.assets.animation import SampledAnimation
 from turingard.tools.assets.geometry import BuiltGeometry, FloatArray, NodeMesh
-from turingard.tools.assets.schema import ModelDef
+from turingard.tools.assets.schema import ItemDef, ModelDef
 
 
 def bpy_available() -> bool:
@@ -73,24 +73,75 @@ def _make_armature(bpy: Any, name: str, geo: BuiltGeometry) -> Any:
     return arm
 
 
-def _make_materials(bpy: Any, model: ModelDef) -> dict[str, Any]:
+TextureMaps = dict[str, dict[str, Path]]
+"""material -> role (base_color, normal, roughness, metallic) -> prepared image file."""
+
+
+def _image_node(bpy: Any, nodes: Any, path: Path, non_color: bool) -> Any:
+    node = nodes.new("ShaderNodeTexImage")
+    image = bpy.data.images.load(str(path), check_existing=True)
+    image.name = path.name.split(".")[0]
+    if non_color:
+        image.colorspace_settings.name = "Non-Color"
+    node.image = image
+    return node
+
+
+def _make_materials(bpy: Any, model: ModelDef | ItemDef, textures: TextureMaps) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for name, spec in model.materials.items():
         mat = bpy.data.materials.new(name)
-        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        tree = mat.node_tree
+        nodes, links = tree.nodes, tree.links
+        bsdf = nodes.get("Principled BSDF")
         rgba = _hex_linear(spec.color)
-        bsdf.inputs["Base Color"].default_value = rgba
         bsdf.inputs["Roughness"].default_value = spec.roughness
         bsdf.inputs["Metallic"].default_value = spec.metallic
+        maps = textures.get(name, {})
+        if "base_color" in maps:
+            color = _image_node(bpy, nodes, maps["base_color"], False)
+            if rgba[:3] != (1.0, 1.0, 1.0):
+                mix = nodes.new("ShaderNodeMix")
+                mix.data_type = "RGBA"
+                mix.blend_type = "MULTIPLY"
+                mix.inputs["Factor"].default_value = 1.0
+                links.new(color.outputs["Color"], mix.inputs[6])
+                mix.inputs[7].default_value = rgba
+                links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+            else:
+                links.new(color.outputs["Color"], bsdf.inputs["Base Color"])
+            if spec.alpha == "mask":
+                clip = nodes.new("ShaderNodeMath")
+                clip.operation = "ROUND"
+                links.new(color.outputs["Alpha"], clip.inputs[0])
+                links.new(clip.outputs[0], bsdf.inputs["Alpha"])
+        else:
+            bsdf.inputs["Base Color"].default_value = rgba
+        if "normal" in maps:
+            normal = _image_node(bpy, nodes, maps["normal"], True)
+            nmap = nodes.new("ShaderNodeNormalMap")
+            links.new(normal.outputs["Color"], nmap.inputs["Color"])
+            links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+        if "metallic_roughness" in maps:
+            img = _image_node(bpy, nodes, maps["metallic_roughness"], True)
+            sep = nodes.new("ShaderNodeSeparateColor")
+            links.new(img.outputs["Color"], sep.inputs["Color"])
+            links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+            # Always wire metal (B is 0 in non-metal sets) so the exporter keeps the JPEG.
+            links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+            bsdf.inputs["Metallic"].default_value = 1.0
         if spec.emissive > 0:
             bsdf.inputs["Emission Color"].default_value = rgba
             bsdf.inputs["Emission Strength"].default_value = spec.emissive
+        mat.use_backface_culling = not spec.double_sided
         mat.diffuse_color = rgba
         out[name] = mat
     return out
 
 
-def _make_mesh(bpy: Any, node: NodeMesh, arm: Any, materials: dict[str, Any]) -> Any:
+def _make_mesh(
+    bpy: Any, node: NodeMesh, arm: Any, materials: dict[str, Any], with_uvs: bool = False
+) -> Any:
     mesh = bpy.data.meshes.new(node.name)
     verts = [tuple(v) for v in to_blender(node.verts)]
     mesh.from_pydata(verts, [], [list(f) for f in node.faces])
@@ -106,6 +157,10 @@ def _make_mesh(bpy: Any, node: NodeMesh, arm: Any, materials: dict[str, Any]) ->
     index = {m: i for i, m in enumerate(used)}
     mesh.polygons.foreach_set("material_index", [index[m] for m in node.face_material])
     mesh.polygons.foreach_set("use_smooth", node.face_smooth)
+    if with_uvs and node.face_uvs is not None:
+        layer = mesh.uv_layers.new(name="UVMap")
+        flat = [c for corners in node.face_uvs for uv in corners for c in uv]
+        layer.data.foreach_set("uv", flat)
     mesh.update()
 
     obj = bpy.data.objects.new(node.name, mesh)
@@ -166,18 +221,52 @@ def _make_actions(bpy: Any, mathutils: Any, arm: Any, anims: list[SampledAnimati
         pb.location = (0.0, 0.0, 0.0)
 
 
+def _make_sockets(bpy: Any, mathutils: Any, model: ModelDef, arm: Any) -> list[Any]:
+    """Sockets as empties parented to their bone; exported as glTF nodes under the joint
+    (Godot turns them into BoneAttachment3D, three.js keeps them as bone children)."""
+    from turingard.tools.assets.geometry import euler_matrix
+
+    bone_names = {b.name for b in arm.data.bones}
+    conv = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])  # glTF -> Blender
+    empties: list[Any] = []
+    bpy.context.view_layer.update()
+    for name, socket in sorted(model.sockets.items()):
+        if socket.bone not in bone_names:
+            raise ValueError(f"socket {name!r}: unknown bone {socket.bone!r}")
+        empty = bpy.data.objects.new(f"socket_{name}", None)
+        empty.empty_display_size = 0.05
+        bpy.context.scene.collection.objects.link(empty)
+        empty.parent = arm
+        empty.parent_type = "BONE"
+        empty.parent_bone = socket.bone
+        rot = conv @ euler_matrix(socket.rotation) @ conv.T
+        pos = to_blender(np.asarray(socket.position, dtype=np.float64))
+        m = mathutils.Matrix.Identity(4)
+        for i in range(3):
+            for j in range(3):
+                m[i][j] = float(rot[i, j])
+            m[i][3] = float(pos[i])
+        bpy.context.view_layer.update()
+        empty.matrix_world = m
+        empties.append(empty)
+    return empties
+
+
 def assemble_scene(
     model: ModelDef,
     geo: BuiltGeometry,
     anims: list[SampledAnimation],
     meta: dict[str, object],
     fps: int,
+    textures: TextureMaps | None = None,
 ) -> tuple[Any, list[Any]]:
     bpy, mathutils = _modules()
     _reset(bpy, fps)
     arm = _make_armature(bpy, model.id, geo)
-    materials = _make_materials(bpy, model)
-    objs = [_make_mesh(bpy, node, arm, materials) for node in geo.nodes]
+    textures = textures or {}
+    materials = _make_materials(bpy, model, textures)
+    objs = [_make_mesh(bpy, node, arm, materials, bool(textures)) for node in geo.nodes]
+    _make_sockets(bpy, mathutils, model, arm)
     _make_actions(bpy, mathutils, arm, anims)
     meta_json = json.dumps(meta, sort_keys=True, separators=(",", ":"))
     # Scene extras for three.js (gltf.scene.userData); rig node extras for Godot, which
@@ -187,7 +276,46 @@ def assemble_scene(
     return arm, objs
 
 
-def export_glb(path: Path) -> None:
+def assemble_item_scene(
+    item: ItemDef, nodes: list[NodeMesh], meta: dict[str, object], textures: TextureMaps
+) -> list[Any]:
+    """Static item: meshes under one root empty that carries the metadata (node extras)."""
+    bpy, _ = _modules()
+    _reset(bpy, 30)
+    root = bpy.data.objects.new(item.id, None)
+    bpy.context.scene.collection.objects.link(root)
+    root["turingard"] = json.dumps(meta, sort_keys=True, separators=(",", ":"))
+    bpy.context.scene["turingard"] = root["turingard"]
+    materials = _make_materials(bpy, item, textures)
+    objs: list[Any] = []
+    for node in nodes:
+        mesh = bpy.data.meshes.new(node.name)
+        mesh.from_pydata(
+            [tuple(v) for v in to_blender(node.verts)], [], [list(f) for f in node.faces]
+        )
+        used: list[str] = []
+        for m in node.face_material:
+            if m not in used:
+                used.append(m)
+        for m in used:
+            mesh.materials.append(materials[m])
+        index = {m: i for i, m in enumerate(used)}
+        mesh.polygons.foreach_set("material_index", [index[m] for m in node.face_material])
+        mesh.polygons.foreach_set("use_smooth", node.face_smooth)
+        if textures and node.face_uvs is not None:
+            layer = mesh.uv_layers.new(name="UVMap")
+            layer.data.foreach_set(
+                "uv", [c for corners in node.face_uvs for uv in corners for c in uv]
+            )
+        mesh.update()
+        obj = bpy.data.objects.new(node.name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.parent = root
+        objs.append(obj)
+    return objs
+
+
+def export_glb(path: Path, texcoords: bool = False, skins: bool = True) -> None:
     bpy, _ = _modules()
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -195,20 +323,21 @@ def export_glb(path: Path) -> None:
         export_format="GLB",
         export_yup=True,
         export_apply=False,
-        export_texcoords=False,
+        export_texcoords=texcoords,
+        export_image_format="AUTO",
         export_normals=True,
         export_tangents=False,
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,
         export_extras=True,
-        export_skins=True,
+        export_skins=skins,
         export_all_influences=False,
         export_morph=True,
         export_morph_normal=False,
         export_morph_tangent=False,
         export_try_sparse_sk=True,
-        export_animations=True,
+        export_animations=skins,
         export_animation_mode="NLA_TRACKS",
         export_force_sampling=True,
         export_frame_step=1,
@@ -236,7 +365,8 @@ def render_previews(
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "STUDIO"
-    scene.display.shading.color_type = "MATERIAL"
+    textured = any(img.size[0] > 0 for img in bpy.data.images)
+    scene.display.shading.color_type = "TEXTURE" if textured else "MATERIAL"
     scene.display.shading.show_shadows = False
     scene.display.shading.show_cavity = True
     scene.render.resolution_x = size

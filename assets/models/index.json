@@ -2,13 +2,69 @@
   "models": [
     {
       "id": "hero",
+      "kind": "model",
       "file": "hero.glb",
-      "bytes": 329532
+      "bytes": 316512
+    },
+    {
+      "id": "hero_real",
+      "kind": "model",
+      "file": "hero_real.glb",
+      "bytes": 466272
     },
     {
       "id": "warg",
+      "kind": "model",
       "file": "warg.glb",
-      "bytes": 200964
+      "bytes": 200952
+    },
+    {
+      "id": "shield",
+      "kind": "item",
+      "file": "items/shield.glb",
+      "bytes": 10104,
+      "item": "shield",
+      "look": "stylized",
+      "slots": [
+        "shield_l"
+      ]
+    },
+    {
+      "id": "shield_hd",
+      "kind": "item",
+      "file": "items/shield_hd.glb",
+      "bytes": 347600,
+      "item": "shield",
+      "look": "realistic",
+      "slots": [
+        "shield_l"
+      ]
+    },
+    {
+      "id": "sword",
+      "kind": "item",
+      "file": "items/sword.glb",
+      "bytes": 7164,
+      "item": "sword",
+      "look": "stylized",
+      "slots": [
+        "grip_r",
+        "back",
+        "grip_l"
+      ]
+    },
+    {
+      "id": "sword_hd",
+      "kind": "item",
+      "file": "items/sword_hd.glb",
+      "bytes": 190452,
+      "item": "sword",
+      "look": "realistic",
+      "slots": [
+        "grip_r",
+        "back",
+        "grip_l"
+      ]
     }
   ]
 }
