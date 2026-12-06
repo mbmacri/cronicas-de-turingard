@@ -1,6 +1,6 @@
 # Contenido modular: paquetes y piezas
 
-Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega contenido al juego (criaturas, personajes, objetos, armas, estructuras, biomas) sin tocar su lógica. Complementa `docs/arquitectura-tecnica.md` (secciones 13, 16 y 17), `docs/bestiario.md` y `docs/humanario.md`. Estado: **propuesta** (6 de diciembre de 2026), con las decisiones de la sección 13 pendientes de aprobación.
+Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega contenido al juego (criaturas, personajes, objetos, armas, estructuras, biomas) sin tocar su lógica. Complementa `docs/arquitectura-tecnica.md` (secciones 13, 16 y 17), `docs/bestiario.md` y `docs/humanario.md`. Estado: **propuesta** (6 de diciembre de 2026), con las decisiones de la sección 13 pendientes de aprobación, salvo los ids únicos (sección 1.1), ya decididos.
 
 ## Resumen
 
@@ -22,7 +22,16 @@ Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega conteni
 | **Paquete** | Un conjunto de piezas con nombre, versión, dependencias y licencia. | `core` (juego base), `dragones_de_oriente` |
 | **Registro** | El catálogo validado que arma el cerebro al iniciar, con todas las piezas de los paquetes activos. | `registry.get("core:creature.warg")` |
 
-**Identificadores:** `paquete:tipo.id`. Dentro de un paquete se puede omitir el prefijo del paquete, y dentro de `core` también fuera de él: `creature.warg` equivale a `core:creature.warg`. Así siguen valiendo las claves actuales del bestiario y el humanario.
+### 1.1 Identificadores únicos y referencias (decidido el 6 de diciembre de 2026)
+
+**Requisito:** cada elemento del juego tiene un **id único** para que otros elementos puedan referenciarlo. Por ejemplo, para indicar que al matar un `pollo` cae una `pata de pollo`.
+
+- **Formato:** `paquete:tipo.id`, por ejemplo `core:creature.chicken` y `core:item.chicken_leg`. Dentro de un paquete se puede omitir el prefijo del paquete, y dentro de `core` también fuera de él: `creature.warg` equivale a `core:creature.warg`. Así siguen valiendo las claves actuales del bestiario y el humanario.
+- **Único en todo el registro:** dos piezas no pueden tener el mismo id completo. El tipo forma parte del id, así que `creature.chicken` e `item.chicken` son ids distintos, aunque conviene evitar esos parecidos.
+- **Estable para siempre:** los guardados, el canon y otras piezas referencian el id. Una vez publicado, no se cambia ni se reutiliza. Si hace falta renombrar, la pieza declara el id viejo como alias (`aliases: [creature.old_name]`).
+- **Referencias con tipo:** en los esquemas, un campo que apunta a otra pieza declara qué tipo acepta (por ejemplo, `prey` acepta `creature` o `domestic`; `drops` acepta `item`). Al armar el registro se valida que cada referencia exista y sea del tipo correcto. Una referencia rota impide cargar la pieza, con un mensaje que dice cuál falta.
+- **Referencias inversas:** el registro arma también el índice al revés (qué criaturas dejan caer `item.chicken_leg`, qué depredadores cazan `creature.red_deer`), para las herramientas, la validación y el director.
+- **Detalle pendiente:** cómo funcionan las caídas de objetos (`drops`), su probabilidad, cantidad y condiciones, se define en la próxima sesión sobre las dinámicas del juego. Este documento solo fija que se expresan con referencias por id.
 
 ## 2. Principios
 
@@ -318,6 +327,8 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 
 ## 13. Decisiones pendientes
 
+Ya decidido: ids únicos y referencias por id entre elementos (sección 1.1, 6 de diciembre de 2026).
+
 1. Adoptar el modelo de paquetes y piezas, y migrar `catalog/` a `content/core/`.
 2. Los dos niveles (solo datos y con código) y la política de confianza para paquetes con código.
 3. Que los paquetes nuevos en un mundo en curso entren con la próxima era.
@@ -325,3 +336,4 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 5. La lista inicial de puntos de enganche de la API de plugins (sección 8).
 6. Los nombres: carpeta `content/`, y los términos *paquete* y *pieza*.
 7. Hacer la PoC de la sección 11 antes o junto con T13.
+8. Dinámica de caídas de objetos (`drops`): probabilidad, cantidad y condiciones. Se trabaja en la sesión sobre las dinámicas del juego.
