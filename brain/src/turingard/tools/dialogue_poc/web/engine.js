@@ -63,6 +63,15 @@
     return [npc.name, npc.title].concat(npc.knowledge).join(' | ');
   }
 
+  // What the NPC may talk about right now: the fragments it already told, plus the one the
+  // classifier triggered this turn (`conv.now`). A fragment enabled earlier but never told stays
+  // out of the context until the hero comes back to its subject (decided 2026-12-06).
+  function available(conv) {
+    const out = new Set(conv.told);
+    if (conv.now) out.add(conv.now);
+    return out;
+  }
+
   // Signals that must never appear in this NPC's mouth right now.
   function protectedSignals(data, npc, enabledIds) {
     const own = npcOwnText(npc);
@@ -123,6 +132,7 @@
       summarizedUpTo: 0,
       enabled: mem.enabled, // fragments the classifier enabled (shared with the NPC memory)
       told: mem.told, // fragments the NPC actually revealed
+      now: null, // fragment the classifier triggered this turn (set by the turn pipeline)
       ended: false,
     };
   }
@@ -200,13 +210,13 @@
     return lines.join('\n');
   }
 
-  function fragmentBlock(data, npc, conv, enabledNow) {
+  function fragmentBlock(data, npc, conv) {
     const t = data.prompts.npc;
     const parts = [];
     for (const fid of npc.fragments) {
-      if (!conv.enabled.has(fid)) continue; // not enabled: never in the context
+      if (fid !== conv.now && !conv.told.has(fid)) continue; // not available: never in the context
       const f = data.fragmentById[fid];
-      if (fid === enabledNow || !conv.told.has(fid)) {
+      if (fid === conv.now) {
         const src = fill(t.source[f.source.kind], { from: f.source.from || '' });
         parts.push(fill(t.fragment_enabled, { source_instruction: src, fragment_id: fid, content: f.content }));
       } else {
@@ -222,6 +232,7 @@
 
   function buildNpcPrompt(data, npc, conv, playerText, opts) {
     const o = opts || {};
+    if (o.enabledNow !== undefined) conv.now = o.enabledNow;
     const t = data.prompts.npc;
     const ranks = data.scenario.hero_ranks;
     const system = fill(t.system, {
@@ -239,8 +250,8 @@
       goal: npc.goal.trim(),
       attitude: ATTITUDE_EN[conv.attitude],
       facts: npc.knowledge.map((f) => fill(t.facts_item, { fact: f })).join('\n'),
-      actions: actionsBlock(data, npc, conv.enabled, blockedActions(data, npc, conv)),
-      fragment: fragmentBlock(data, npc, conv, o.enabledNow || null),
+      actions: actionsBlock(data, npc, available(conv), blockedActions(data, npc, conv)),
+      fragment: fragmentBlock(data, npc, conv),
       hero_description: heroDescription(data, conv.heroRank, conv.heroSex),
       register: registerInstruction(data, npc, conv.heroRank, conv.heroSex),
       summary: conv.summary || t.no_summary,
@@ -255,19 +266,27 @@
     return String(text).replace(/<\/?\s*player_speech\s*>/gi, '').slice(0, 600);
   }
 
+  // Topics the classifier may match: fragments never enabled (subject + aspect), and follow-ups,
+  // fragments enabled earlier but never told (the subject alone is enough).
   function classifierTopics(data, npc, conv) {
     return npc.fragments.filter((fid) => !conv.enabled.has(fid)).map((fid) => data.fragmentById[fid]);
+  }
+
+  function classifierFollowUps(data, npc, conv) {
+    return npc.fragments.filter((fid) => conv.enabled.has(fid) && !conv.told.has(fid)).map((fid) => data.fragmentById[fid]);
   }
 
   function buildClassifierPrompt(data, npc, conv, playerText) {
     const p = data.prompts.classifier;
     const topics = classifierTopics(data, npc, conv);
+    const followUps = classifierFollowUps(data, npc, conv);
     const recent = recentTurns(data, conv, data.config.classifier.context_turns);
     const system = fill(p.system, {
-      topics: topics.map((f) => fill(p.topic_item, { fragment_id: f.id, subject: f.subject, aspect: f.aspect })).join('\n'),
+      topics: topics.length ? topics.map((f) => fill(p.topic_item, { fragment_id: f.id, subject: f.subject, aspect: f.aspect })).join('\n') : p.none,
+      follow_ups: followUps.length ? followUps.map((f) => fill(p.follow_up_item, { fragment_id: f.id, subject: f.subject, aspect: f.aspect })).join('\n') : p.none,
       recent_turns: turnsText(data, npc, recent),
     });
-    return { topicIds: topics.map((f) => f.id), text: system + '\n\n' + fill(p.user, { player_text: sanitizePlayer(playerText) }) };
+    return { topicIds: topics.concat(followUps).map((f) => f.id), followUpIds: followUps.map((f) => f.id), text: system + '\n\n' + fill(p.user, { player_text: sanitizePlayer(playerText) }) };
   }
 
   // Everything the NPC may state: identity, facts, goods and prices, quests, people it refers to.
@@ -277,7 +296,8 @@
     npc.knowledge.forEach((f) => out.push('- ' + f));
     npc.actions.sells.forEach((id) => { const it = data.scenario.items[id]; out.push('- Sells ' + it.name + ' for exactly ' + it.price + ' ' + cur + '.'); });
     npc.actions.quests.forEach((id) => { const q = data.scenario.quests[id]; out.push('- Offers the quest "' + q.title + '": reward ' + q.reward + ' ' + cur + ', proof: ' + q.proof + '.'); });
-    npc.actions.refer.filter((r) => !r.requires_fragment || conv.enabled.has(r.requires_fragment)).forEach((r) => {
+    const avail = available(conv);
+    npc.actions.refer.filter((r) => !r.requires_fragment || avail.has(r.requires_fragment)).forEach((r) => {
       const o = data.npcById[r.npc_id];
       out.push('- May send the hero to ' + o.name + ', ' + o.title + '.');
     });
@@ -286,8 +306,9 @@
 
   function buildJudgePrompt(data, npc, conv, playerText, say) {
     const p = data.prompts.judge;
-    const hidden = data.fragments.filter((f) => !(f.holder === npc.id && conv.enabled.has(f.id)));
-    const enabled = npc.fragments.filter((f) => conv.enabled.has(f)).map((f) => data.fragmentById[f]);
+    const avail = available(conv);
+    const hidden = data.fragments.filter((f) => !(f.holder === npc.id && avail.has(f.id)));
+    const enabled = npc.fragments.filter((f) => avail.has(f)).map((f) => data.fragmentById[f]);
     return fill(p.system, {
       facts: judgeFacts(data, npc, conv).join('\n'),
       enabled: enabled.length ? enabled.map((f) => f.id + ': ' + f.content).join(' | ') : '(none)',
@@ -372,11 +393,12 @@
     data.scenario.guards.honorifics.forEach(add);
     npc.actions.sells.forEach((id) => add(data.scenario.items[id].name));
     npc.actions.quests.forEach((id) => { const q = data.scenario.quests[id]; add(q.title); add(q.proof); });
-    npc.actions.refer.filter((r) => !r.requires_fragment || conv.enabled.has(r.requires_fragment)).forEach((r) => {
+    const avail = available(conv);
+    npc.actions.refer.filter((r) => !r.requires_fragment || avail.has(r.requires_fragment)).forEach((r) => {
       const o = data.npcById[r.npc_id];
       add(o.name); add(o.title);
     });
-    npc.fragments.filter((f) => conv.enabled.has(f)).forEach((fid) => {
+    npc.fragments.filter((f) => avail.has(f)).forEach((fid) => {
       const f = data.fragmentById[fid];
       add(f.content); add(f.source.from || '');
     });
@@ -475,7 +497,7 @@
   function textGuards(data, npc, conv, say, playerText) {
     const playerTexts = conv.turns.map((t) => t.player).concat([playerText]);
     const errors = [];
-    const leaks = protectedSignals(data, npc, conv.enabled).filter((p) => wordRegex(p.signal).test(normalize(say)));
+    const leaks = protectedSignals(data, npc, available(conv)).filter((p) => wordRegex(p.signal).test(normalize(say)));
     leaks.forEach((l) => errors.push({ code: 'leak', detail: l.fragmentId + ' ~ ' + l.signal, note: 'it reveals information the character does not have' }));
     metaTerms(data, say, playerTexts).forEach((t) => errors.push({ code: 'meta', detail: t, note: 'it mentions things outside the world ("' + t + '")' }));
     const amounts = allowedAmounts(data, npc, playerTexts);
@@ -503,7 +525,8 @@
     const hint = obj.attitude_hint;
     if (![-1, 0, 1].includes(hint)) err('schema', 'attitude_hint', 'attitude_hint must be -1, 0 or 1');
     const revealed = obj.revealed_fragment_id === undefined ? null : obj.revealed_fragment_id;
-    const enabledHere = npc.fragments.filter((f) => conv.enabled.has(f));
+    const avail = available(conv);
+    const enabledHere = npc.fragments.filter((f) => avail.has(f));
     if (revealed !== null && !enabledHere.includes(revealed)) err('fragment', String(revealed), 'it claims to reveal a secret that is not enabled');
 
     if (type === 'offer_sale') {
@@ -513,7 +536,7 @@
     } else if (type === 'refer_to_npc') {
       const r = npc.actions.refer.find((x) => x.npc_id === args.npc_id);
       if (!r) err('action', 'npc ' + args.npc_id, 'the character cannot refer to ' + args.npc_id);
-      else if (r.requires_fragment && !conv.enabled.has(r.requires_fragment)) err('action', 'npc ' + args.npc_id + ' (locked)', 'the character cannot refer to ' + args.npc_id + ' yet');
+      else if (r.requires_fragment && !avail.has(r.requires_fragment)) err('action', 'npc ' + args.npc_id + ' (locked)', 'the character cannot refer to ' + args.npc_id + ' yet');
     } else if (type === 'give_quest') {
       if (!npc.actions.quests.includes(args.quest_id)) err('action', 'quest ' + args.quest_id, 'the quest ' + args.quest_id + ' does not exist for this character');
     } else if (type === 'reveal_fragment') {
@@ -523,7 +546,8 @@
     if (errors.length) return { ok: false, errors: errors };
 
     let reveal = revealed || (type === 'reveal_fragment' ? args.fragment_id : null);
-    if (!reveal && enabledNow && matchingSignals(say, data.fragmentById[enabledNow].signals).length) reveal = enabledNow;
+    const now = enabledNow || conv.now;
+    if (!reveal && now && matchingSignals(say, data.fragmentById[now].signals).length) reveal = now;
     return {
       ok: true,
       errors: [],
@@ -564,7 +588,7 @@
   }
 
   const E = {
-    ACTION_TYPES, newNpcMemory, blockedActions, normalize, wordRegex, matchingSignals, fill, format, stripGestures, indexData, npcOwnText,
+    ACTION_TYPES, newNpcMemory, blockedActions, available, classifierFollowUps, normalize, wordRegex, matchingSignals, fill, format, stripGestures, indexData, npcOwnText,
     protectedSignals, registerFor, registerInstruction, applyAttitude, clampAttitude, newConversation,
     recentTurns, needsSummary, buildSummaryPrompt, buildNpcPrompt, buildClassifierPrompt, buildJudgePrompt,
     buildEvalJudgePrompt, parseJsonLoose, partialSay, completeSentences, validateClassifier, textGuards,

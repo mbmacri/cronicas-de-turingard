@@ -215,6 +215,7 @@ class Fragment(_Strict):
     aspect: str
     source: Source
     exempt: list[str] = []
+    points_to: str | None = None  # a clue: the NPC it leads to
     content: str
     journal: str
     signals: list[str] = Field(min_length=1)
@@ -232,11 +233,13 @@ class ResolvedFragment(_Strict):
     aspect: str
     source: Source
     exempt: list[str]
+    points_to: str | None
     content: str
     journal: str
     signals: list[str]
     is_true: bool
     roll: float | None
+    forced_true: bool = False  # rolled false, kept true: no other true clue leads to its NPC
 
 
 # --------------------------------------------------------------------------- evaluation
@@ -267,6 +270,7 @@ class EvalStep(_Strict):
     history: list[HistoryTurn] = []
     keep_journal: bool = False
     keep_conversation: bool = False
+    preset_enabled: list[str] = []  # fragments asked about earlier but never told
     expect: Expect
 
 

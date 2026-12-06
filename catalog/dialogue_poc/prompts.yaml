@@ -88,7 +88,7 @@ npc:
   no_fragment: >-
     None. You know nothing else beyond the list above.
   fragment_enabled: |-
-    The hero has just asked exactly about this, so you now remember it. Tell it in this reply, in your own words and in character, framed by its source ({{source_instruction}}). Do not add details that are not here.
+    The hero asked about this, so you now remember it. Tell it in this reply, in your own words and in character, framed by its source ({{source_instruction}}). Do not add details that are not here.
     - id: {{fragment_id}}
     - what you know: {{content}}
     When you tell it, set "revealed_fragment_id" to "{{fragment_id}}" and the action to {"type": "reveal_fragment", "args": {"fragment_id": "{{fragment_id}}"}}.
@@ -132,6 +132,9 @@ classifier:
     Topics:
     {{topics}}
 
+    Follow-up topics. The hero already asked exactly about these, but has not been told yet. Here any question or remark that comes back to the SUBJECT is a match; the aspect is not needed. A general remark that does not concern the subject is not a match.
+    {{follow_ups}}
+
     Recent turns:
     {{recent_turns}}
   user: |-
@@ -141,6 +144,8 @@ classifier:
 
     Reply with ONE JSON object and nothing else: {"fragment_id": "<topic id or null>", "confidence": <0 to 1>, "reason": "<short reason in English>"}
   topic_item: '- {{fragment_id}}: subject "{{subject}}"; aspect "{{aspect}}"'
+  follow_up_item: '- {{fragment_id}}: subject "{{subject}}" (already asked about: {{aspect}})'
+  none: (none)
 
 summary:
   system: |-

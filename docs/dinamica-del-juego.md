@@ -187,9 +187,9 @@ Aventura medieval de fantasía, para un solo jugador, en un mundo infinito gener
 - Un rumor falso debe ser **contradecible**: otros fragmentos verdaderos del mismo tema permiten detectarlo contrastando fuentes.
 - El canon guarda la verdad completa, para que la IA nunca confunda un rumor falso con un hecho del mundo.
 
-### Propuesta T82, pendiente de aprobación
+### Campos nuevos de la ficha y del fragmento (aprobado el 6 de diciembre de 2026, PoC T82)
 
-Surge de la PoC conversacional (`docs/poc-conversacional.md`). No cambia lo anterior: agrega a la ficha y al fragmento los campos que la PoC necesitó. **No es una decisión hasta que se apruebe.**
+Surgen de la PoC conversacional (`docs/poc-conversacional.md`). No cambian lo anterior: agregan a la ficha y al fragmento los campos que la PoC necesitó.
 
 - **Ficha del NPC (sección 14), campos nuevos:**
   - descripción de apariencia generada desde la receta (humanario 5.6), que el LLM no puede contradecir;
@@ -200,8 +200,8 @@ Surge de la PoC conversacional (`docs/poc-conversacional.md`). No cambia lo ante
   - **señales:** entidades y palabras clave de su contenido. Si una respuesta de un NPC que no tiene el fragmento habilitado contiene una señal, el motor la rechaza;
   - **texto para el diario;**
   - **exentos:** NPC para los que el fragmento no es secreto (por ejemplo, el propio mendigo sabe que peleó en la guerra);
-  - **tipo:** hecho o pista del director. Las pistas se crean con una fuente concreta para que no entren en la tirada de falsedad;
-  - **variante falsa** de los rumores, escrita al crear el fragmento y usada si la tirada sale falsa.
+  - **tipo:** hecho o pista del director. Una pista indica a qué NPC lleva;
+  - **variante falsa** de los rumores: el motor tira al crear el fragmento y la IA escribe solo la versión que salió.
 - **Clasificador:** recibe solo sujeto y aspecto de los fragmentos del NPC que aún no se habilitaron, nunca su contenido.
 
 ### Decidido el 6 de diciembre de 2026 (PoC T82)
@@ -209,6 +209,9 @@ Surge de la PoC conversacional (`docs/poc-conversacional.md`). No cambia lo ante
 - **Los fragmentos de cada NPC no cambian durante la partida.** Qué fragmentos tiene, su contenido y si un rumor es verdadero o falso se deciden una sola vez. Si cambiaran, se podría sacarle toda la información a un mismo NPC. Un fragmento que ya se habilitó sigue habilitado en las conversaciones siguientes con ese NPC (memoria por NPC, sección 14).
 - **Una pregunta por un método para matar cuenta como preguntar por el aspecto "cómo matarlo"**, aunque el método sea anacrónico (por ejemplo, "¿por qué no le disparan con un rifle?").
 - **Límite de insistencia:** en una conversación, un NPC no puede repetir la misma acción de ofrecer venta, dar quest o derivar en más de la mitad de sus respuestas. El motor quita la acción de las permitidas en ese turno. Es un parámetro de ajuste (`insistence.max_share`, 0,5 por defecto).
+- **Fragmento preguntado pero no contado:** si el jugador hizo la pregunta exacta pero la respuesta falló (salió la línea de respaldo), el fragmento queda habilitado. Fuera de ese turno no está en el contexto del NPC, que lo cuenta cuando el jugador vuelve al sujeto, sin repetir el aspecto ("¿y lo del dragón?").
+- **Pistas del director:** una pista puede ser falsa solo si existe otra pista verdadera que lleve al mismo NPC. Si la tirada la hace falsa y no hay otra, el motor la mantiene verdadera, para que la cadena de deducción no se corte.
+- **Texto en vivo:** la respuesta se muestra oración por oración, después de pasar los controles de texto. Si la acción resulta inválida al final, el texto se reemplaza por el reintento o la línea de respaldo.
 - **Trato según el rango:** el NPC usa el trato formal ("vuestra merced") cuando el héroe lo supera por **2 o más puntos** en la escala 0–10 del humanario. Es un parámetro (`register.formal_rank_gap`). El registro está en `docs/arquitectura-tecnica.md`, sección 15.
 
 ## 16. Parámetros configurables

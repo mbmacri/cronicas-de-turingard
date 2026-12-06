@@ -246,7 +246,7 @@ marks: { soot: 0.8, burns_hands: 0.3 }                         # probabilidad de
 narrative_tags: [prosthesis_maker, village_heart]
 ```
 
-Implementado en la PoC de multitud (`docs/poc-multitud-pnj.md`), con cinco perfiles en `catalog/npc_profiles/`. La PoC conversacional (`docs/poc-conversacional.md`) sumó `beggar` y `baron`; el mendigo usa el conjunto `outfit.beggar` (descalzo) y un distintivo provisorio de capucha y cayado, porque el vestuario todavía no tiene cuenco, muletas ni harapos (pendiente). El vocabulario de prendas, materiales, colores, peinados, barbas y accesorios está en `catalog/wardrobe.yaml`, y los conjuntos en `catalog/outfits.yaml`. **Decidido el 5 de diciembre de 2026:** se sumaron el campo `heraldry` y la posibilidad de que el distintivo sea un peinado.
+Implementado en la PoC de multitud (`docs/poc-multitud-pnj.md`), con cinco perfiles en `catalog/npc_profiles/`. La PoC conversacional (`docs/poc-conversacional.md`) sumó `beggar` y `baron`; el mendigo usa el conjunto `outfit.beggar` (descalzo) y un distintivo provisorio de capucha y cayado, porque el vestuario todavía no tiene cuenco, muletas ni harapos. Decidido el 6 de diciembre de 2026: el provisorio queda hasta que existan esas piezas (T83). El vocabulario de prendas, materiales, colores, peinados, barbas y accesorios está en `catalog/wardrobe.yaml`, y los conjuntos en `catalog/outfits.yaml`. **Decidido el 5 de diciembre de 2026:** se sumaron el campo `heraldry` y la posibilidad de que el distintivo sea un peinado.
 
 ## 5. Variabilidad visual
 

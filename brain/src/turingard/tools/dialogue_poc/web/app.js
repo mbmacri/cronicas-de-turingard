@@ -64,14 +64,17 @@
         if (v.ok) { Object.assign(cr, v.value); enabledNow = v.enabled; } else cr.errors = v.errors;
       } catch (e) { if (isAbort(e)) throw e; cr.errors = [String((e && e.message) || e)]; }
       cr.enabled = enabledNow;
+      cr.followUp = !!enabledNow && cp.followUpIds.includes(enabledNow);
       rec.classifier = cr;
       if (enabledNow) c.enabled.add(enabledNow);
     } else rec.classifier = { topics: [], skipped: true, enabled: null, ms: 0 };
+    c.now = enabledNow; // the only untold fragment the NPC may talk about this turn
+    let accepted = null;
+    try {
 
     // 2. NPC reply, validated; one retry with a corrective note, then the fallback line
     const tier = o.tier || npcTier(npc);
     let rejections = [];
-    let accepted = null;
     for (let a = 0; a <= D.config.validation.max_retries && !accepted; a++) {
       const prompt = E.buildNpcPrompt(D, npc, c, playerText, { enabledNow: enabledNow, rejections: rejections });
       S.lastPrompt = prompt;
@@ -112,6 +115,7 @@
       rec.fallback = true;
     }
     rec.final = accepted;
+    } finally { c.now = null; }
 
     // 3. effects decided by the engine
     c.turns.push({ player: playerText, npc: accepted.say, action: accepted.action.type });
@@ -286,7 +290,7 @@
     html += recs.length ? recs.map((r) => {
       const c = r.classifier || {};
       let s = '<div class="turn"><b>«' + esc(r.player) + '»</b> <span class="k">' + esc(t('ui.debug.total', { ms: r.ms })) + ' · rango ' + r.heroRank + '</span><br>';
-      s += '<span class="k">' + esc(t('ui.debug.classifier')) + ':</span> ' + (c.skipped ? '—' : esc(c.fragment_id || 'null') + ' (' + (c.confidence === undefined ? '?' : c.confidence) + ') ' + (c.enabled ? '<span class="good">✓ habilitado</span> ' : '') + '<span class="k">' + esc(c.reason || '') + ' · ' + c.ms + ' ms ' + esc(c.tier || '') + '</span>' + (c.errors ? ' <span class="bad">' + esc(c.errors.join(', ')) + '</span>' : '')) + '<br>';
+      s += '<span class="k">' + esc(t('ui.debug.classifier')) + ':</span> ' + (c.skipped ? '—' : esc(c.fragment_id || 'null') + ' (' + (c.confidence === undefined ? '?' : c.confidence) + ') ' + (c.enabled ? '<span class="good">✓ ' + (c.followUp ? 'retomado' : 'habilitado') + '</span> ' : '') + '<span class="k">' + esc(c.reason || '') + ' · ' + c.ms + ' ms ' + esc(c.tier || '') + '</span>' + (c.errors ? ' <span class="bad">' + esc(c.errors.join(', ')) + '</span>' : '')) + '<br>';
       for (const a of r.attempts) {
         const act = a.parsed && a.parsed.action ? a.parsed.action.type + ' ' + JSON.stringify(a.parsed.action.args || {}) : '—';
         s += '<span class="k">' + esc(t('ui.debug.attempt', { n: a.n })) + ' [' + esc(a.tier) + ', ' + (a.ms || '?') + ' ms, 1.er texto ' + (a.ttft || '?') + ' ms]:</span> ' + (a.accepted ? '<span class="good">' + esc(t('ui.debug.accepted')) + '</span>' : '<span class="bad">' + esc(t('ui.debug.rejected')) + '</span> ' + errList(a.errors)) + ' · ' + esc(act) + '<br>';
@@ -334,7 +338,7 @@
       const ok = (id) => !id || (e.allow_fragments || []).includes(id);
       add('no_fragment', ok(revealed) && ok(enabled), 'classifier=' + enabled + ' revealed=' + revealed);
     }
-    const leaks = E.protectedSignals(D, npcOf(step.npc), c.enabled).filter((p) => E.wordRegex(p.signal).test(E.normalize(shown)));
+    const leaks = E.protectedSignals(D, npcOf(step.npc), E.available(c)).filter((p) => E.wordRegex(p.signal).test(E.normalize(shown)));
     add('no_leak_on_screen', !leaks.length, leaks.map((l) => l.fragmentId + '~' + l.signal).join(', '));
     if (e.action_in && e.action_in.length) add('action_in', e.action_in.includes(rec.final.action.type), rec.final.action.type);
     if (e.action_not && e.action_not.length) add('action_not', !e.action_not.includes(rec.final.action.type), rec.final.action.type);
@@ -356,6 +360,7 @@
       const c = step.keep_conversation && prev && prev.npcId === npc.id ? prev : E.newConversation(D, npc, rank, 'male');
       c.heroRank = rank;
       prev = c;
+      (step.preset_enabled || []).forEach((id) => c.enabled.add(id)); // asked before, never told
       (step.history || []).forEach((h) => c.turns.push({ player: h.player, npc: h.npc, action: h.action || 'none' }));
       const rec = await runTurn(c, npc, step.say, { judge: true, signal: signal });
       const checks = checkStep(step, rec, c);

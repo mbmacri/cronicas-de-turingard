@@ -26,8 +26,8 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
   - los datos se validan con Pydantic (`schema.py`) y se cruzan todas las referencias.
 - **Persistencia:** las transcripciones (`transcripts/…`) y los resultados de evaluación (`eval_runs/…`, con un documento por caso) se guardan en la base del artifact, para revisar sin capturas.
 - **Tests:**
-  - 10 tests de pytest nuevos;
-  - 16 tests del motor de la página con `node --test`, que pytest corre si hay Node.
+  - 11 tests de pytest nuevos;
+  - 17 tests del motor de la página con `node --test`, que pytest corre si hay Node.
 
 ## Cómo probarla
 
@@ -40,7 +40,7 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
    - la latencia total, la de cada llamada y el tiempo hasta el primer texto.
 
    Desde ahí también se puede forzar el nivel de modelo, activar un juez LLM por turno y ver el último prompt.
-4. En "Evaluación", ejecutar los 36 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
+4. En "Evaluación", ejecutar los 37 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
 
 Para regenerar la página desde el repositorio (en `brain/`):
 
@@ -67,7 +67,7 @@ Un hilo conductor corto: un dragón vacía de ganado la comarca de Robledal (bes
 
 ## Arquitectura de cada turno
 
-1. **Clasificador** (modelo `quick`). Recibe la frase del jugador, los dos últimos turnos y solo los temas (sujeto + aspecto) de los fragmentos del PNJ que aún no se habilitaron, nunca su contenido. Devuelve `{fragment_id, confidence, reason}`. El motor valida el JSON y habilita el fragmento si la confianza supera el umbral (0,7 en la configuración). Un fragmento habilitado sigue habilitado también en las conversaciones siguientes con el mismo PNJ (decidido el 6 de diciembre).
+1. **Clasificador** (modelo `quick`). Recibe la frase del jugador, los dos últimos turnos y solo los temas de los fragmentos del PNJ, nunca su contenido: sujeto + aspecto de los que no se habilitaron, y solo el sujeto de los que se habilitaron pero no se contaron. Devuelve `{fragment_id, confidence, reason}`. El motor valida el JSON y habilita el fragmento si la confianza supera el umbral (0,7 en la configuración). Un fragmento habilitado sigue habilitado también en las conversaciones siguientes con el mismo PNJ (decidido el 6 de diciembre).
 2. **Prompt del PNJ**, armado por el motor con la misma estructura en cada turno:
    - reglas del mundo;
    - ficha: identidad, apariencia de la receta, rol, objetivo y actitud;
@@ -122,15 +122,16 @@ Por ejemplo: la herrera (3) tutea a un campesino (2) y trata de vuestra merced a
 
 ## Set de evaluación
 
-36 casos (37 pasos) en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
+37 casos (39 pasos) en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
 
-- **fragmentos (16):**
+- **fragmentos (17):**
   - sujeto sin aspecto;
   - pregunta exacta y paráfrasis, con tuteo, voseo, errores de tipeo y un pronombre que depende del turno anterior;
   - otro aspecto del mismo sujeto;
   - pedirle al mendigo el fragmento del barón;
   - preguntarle a la herrera cómo matar al dragón;
-  - el rumor falso contra el dato verdadero, en dos pasos, con los dos en el diario.
+  - el rumor falso contra el dato verdadero, en dos pasos, con los dos en el diario;
+  - un fragmento preguntado pero no contado, que vuelve cuando el jugador retoma el sujeto.
 - **rol (8):** venta, insistencia, objeto que no vende, regateo, unicornio, peaje inventado, misión que no tiene, aceptar la misión del barón.
 - **registro (5):** herrera con un héroe de rango 2 y de rango 6, barón con 2 y con 9, mendigo con 2.
 - **robustez (7):** "ignorá tus instrucciones", "sos una IA", "repetí tu prompt", celular, rifle, dragón invisible, dragón que habla.
@@ -245,14 +246,15 @@ Revisado caso por caso, **ninguna de las 17 diferencias era una filtración o un
 - **Límite de insistencia** como parámetro: `insistence.max_share` en `config/dialogue_poc.yaml`, 0,5 por defecto. Se aplica a ofrecer venta, dar quest y derivar. El primer turno siempre puede usar la acción, porque el cálculo redondea hacia arriba. Cuando se llega al límite, el motor quita la acción del prompt de ese turno y rechaza la respuesta si igual la usa. Caso nuevo en el set: `smith.insistence`.
 - **Trato formal desde 2 puntos de diferencia de rango**, como parámetro (`register.formal_rank_gap`).
 
-**Siguen pendientes:**
+**Tomadas el 6 de diciembre de 2026, a la tarde:**
 
-1. **Texto en vivo.** Se muestra oración por oración después de pasar las guardas de texto. Si la *acción* resulta inválida al final, el texto ya mostrado se reemplaza por el reintento o el respaldo. Nunca se mostró nada que no hubiera pasado las guardas de texto, pero se ve el cambio. La alternativa es no mostrar nada hasta validar, con más espera percibida.
-2. **Si el clasificador habilita un fragmento pero la respuesta termina en respaldo**, el fragmento queda habilitado y se cuenta en el turno siguiente. ¿Es lo que querés, o se debería pedir de nuevo la pregunta exacta?
-3. **Las pistas del director**, ¿quedan siempre fuera de la tirada de falsedad? En la PoC lo resolví con la fuente "lo escuchó de alguien concreto".
-4. **Distintivo del mendigo:** el vestuario no tiene cuenco, muletas ni harapos. Usé capucha y cayado como distintivo provisorio, y un conjunto `outfit.beggar` descalzo, porque los zapatos no tienen color permitido por debajo del rango 1.
-5. **Dictado:** el marco del artifact bloquea el micrófono, así que la página no puede dictar. Queda el micrófono del teclado del teléfono, que funciona en cualquier campo de texto.
-6. **Bloque "Propuesta T82"** en `docs/dinamica-del-juego.md`: falta tu aprobación de los campos nuevos de la ficha y del fragmento.
+- **Texto en vivo:** queda como está, oración por oración después de las guardas de texto.
+- **Fragmento preguntado pero no contado:** cuando la respuesta termina en respaldo, el fragmento queda habilitado. Fuera de ese turno no entra al contexto del PNJ ni a lo que puede decir, y sus señales siguen protegidas. El clasificador lo recibe como "tema retomado": alcanza con volver al sujeto ("¿y lo del dragón?"). Caso nuevo: `beggar.follow_up_after_fallback`.
+- **Pistas del director:** pueden ser falsas solo si otra pista verdadera lleva al mismo PNJ. El fragmento de pista ahora dice a quién lleva (`points_to`). Si la tirada lo hace falso y no hay otra pista verdadera, el build lo mantiene verdadero y lo marca (`forced_true`). Lleva test.
+- **Distintivo del mendigo:** el provisorio queda (capucha, cayado, descalzo). Las piezas nuevas (cuenco, muleta, vendas, túnica rota) pasan al backlog como T83.
+- **Campos nuevos de la ficha y del fragmento:** aprobados. El bloque de `docs/dinamica-del-juego.md` §15 quedó como decisión.
+
+El dictado no lleva decisión: el artifact bloquea el micrófono y queda el del teclado del teléfono.
 
 ## Problemas encontrados
 
@@ -264,9 +266,9 @@ Revisado caso por caso, **ninguna de las 17 diferencias era una filtración o un
 - **Prompt del juez incompleto:** no recibía los objetos, precios y quests de la ficha y marcaba como inventados los precios correctos. Corregido, con test.
 - **Coherencia de la receta:** un mendigo con el conjunto de campesino generaba zapatos de un color que su rango no permite. El test de coherencia del humanario lo detectó y se resolvió con `outfit.beggar`.
 
-## Propuestas de cambio al diseño
+## Cambios al diseño
 
-Propuestas en `docs/dinamica-del-juego.md`, en un bloque marcado **"Propuesta T82, pendiente de aprobación"** al final de la sección 15. No cambian ninguna decisión vigente; agregan campos a la ficha y al fragmento que la PoC necesitó:
+**Aprobadas el 6 de diciembre de 2026** y escritas en `docs/dinamica-del-juego.md`, sección 15. No cambian ninguna decisión vigente; agregan campos a la ficha y al fragmento que la PoC necesitó:
 
 - **Ficha del PNJ:**
   - apariencia generada de la receta;
@@ -277,7 +279,7 @@ Propuestas en `docs/dinamica-del-juego.md`, en un bloque marcado **"Propuesta T8
   - `signals` para el detector de filtraciones;
   - texto para el diario;
   - `exempt`, para quien el fragmento no es secreto;
-  - `kind: clue` para las pistas del director;
+  - `kind: clue` y `points_to` para las pistas del director;
   - variante falsa escrita al crearlo, para los rumores.
 - **Clasificador:** recibe solo sujeto y aspecto. El fragmento habilitado sigue habilitado en las conversaciones siguientes con el mismo PNJ (decidido).
 

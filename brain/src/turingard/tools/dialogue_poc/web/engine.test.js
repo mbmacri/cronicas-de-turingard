@@ -45,7 +45,9 @@ test('leak detector catches another fragment, skips what the NPC openly knows', 
   assert.deepStrictEqual(E.textGuards(D, npc(SMITH), c, 'Anselmo pide limosna junto a la iglesia.', 'x'), []);
   const b = conv(BARON, 6);
   assert.ok(codes(E.textGuards(D, npc(BARON), b, 'El viejo mendigo Anselmo peleó contra la bestia.', 'x')).includes('leak'));
-  b.enabled.add('fragment.dragon.who_knows_how_to_kill');
+  b.enabled.add('fragment.dragon.who_knows_how_to_kill'); // asked, but not told: still secret
+  assert.ok(codes(E.textGuards(D, npc(BARON), b, 'El viejo mendigo Anselmo peleó contra la bestia.', 'x')).includes('leak'));
+  b.now = 'fragment.dragon.who_knows_how_to_kill'; // triggered this turn: may be told
   assert.ok(!codes(E.textGuards(D, npc(BARON), b, 'El viejo mendigo Anselmo peleó contra la bestia.', 'x')).includes('leak'));
 });
 
@@ -55,6 +57,7 @@ test('the false rumour is what the smith knows', () => {
   assert.ok(f.content.includes('Ventisco'));
   const c = conv(SMITH);
   c.enabled.add(f.id);
+  c.now = f.id;
   assert.ok(!codes(E.textGuards(D, npc(SMITH), c, 'Dicen que anida en las cuevas del Monte Ventisco.', '¿dónde anida?')).includes('leak'));
 });
 
@@ -111,6 +114,8 @@ test('actions are validated against the sheet', () => {
   const toBeggar = reply('Busca al mendigo.', { type: 'refer_to_npc', args: { npc_id: BEGGAR } });
   assert.ok(!E.validateReply(D, b, bc, toBeggar, 'x', null).ok);
   bc.enabled.add('fragment.dragon.who_knows_how_to_kill');
+  assert.ok(!E.validateReply(D, b, bc, toBeggar, 'x', null).ok); // asked but never told
+  bc.told.add('fragment.dragon.who_knows_how_to_kill');
   assert.ok(E.validateReply(D, b, bc, toBeggar, 'x', null).ok);
   assert.ok(!E.validateReply(D, s, c, reply('Nada.', undefined, { revealed_fragment_id: 'fragment.robledal.dragon_lair_rumor' }), 'x', null).ok);
   assert.ok(!E.validateReply(D, s, c, reply('Nada.', undefined, { attitude_hint: 3 }), 'x', null).ok);
@@ -159,4 +164,16 @@ test('the NPC keeps what it was asked about across conversations', () => {
   assert.strictEqual(second.turns.length, 0);
   assert.ok(second.enabled.has('fragment.dragon.how_to_kill'));
   assert.deepStrictEqual(E.classifierTopics(D, npc(BEGGAR), second), []); // nothing new to unlock
+});
+
+test('a fragment asked about but never told comes back only through its subject', () => {
+  const c = conv(BEGGAR);
+  c.enabled.add('fragment.dragon.how_to_kill'); // the reply that should have told it failed
+  const content = D.fragmentById['fragment.dragon.how_to_kill'].content;
+  assert.ok(!E.buildNpcPrompt(D, npc(BEGGAR), c, '¿Cómo anda la plaza?').includes(content)); // out of context
+  const cp = E.buildClassifierPrompt(D, npc(BEGGAR), c, '¿Y lo del dragón?');
+  assert.deepStrictEqual(cp.followUpIds, ['fragment.dragon.how_to_kill']);
+  assert.ok(cp.text.includes('Follow-up topics'));
+  assert.ok(!cp.text.includes(content));
+  assert.ok(E.buildNpcPrompt(D, npc(BEGGAR), c, '¿Y lo del dragón?', { enabledNow: 'fragment.dragon.how_to_kill' }).includes(content));
 });

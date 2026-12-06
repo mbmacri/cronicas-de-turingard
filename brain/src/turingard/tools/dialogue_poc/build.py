@@ -116,6 +116,11 @@ def roll_rumor(config: DialogueConfig, fragment_id: str) -> float:
 
 
 def resolve_fragments(data: DialogueData) -> dict[str, ResolvedFragment]:
+    """Roll every rumour once; the result never changes during the game (decided 2026-12-06).
+
+    A director clue may be false only if another true clue leads to the same NPC; otherwise
+    the engine keeps it true (`forced_true`), so the chain of deduction never breaks.
+    """
     out: dict[str, ResolvedFragment] = {}
     for fid, f in data.fragments.items():
         roll: float | None = None
@@ -139,13 +144,39 @@ def resolve_fragments(data: DialogueData) -> dict[str, ResolvedFragment]:
             aspect=f.aspect,
             source=f.source,
             exempt=f.exempt,
+            points_to=f.points_to,
             content=content,
             journal=journal,
             signals=signals,
             is_true=is_true,
             roll=roll,
         )
-    return out
+    return _keep_one_true_clue(data, out)
+
+
+def _keep_one_true_clue(
+    data: DialogueData, frags: dict[str, ResolvedFragment]
+) -> dict[str, ResolvedFragment]:
+    by_target: dict[str, list[str]] = {}
+    for fid in sorted(frags):
+        target = frags[fid].points_to
+        if frags[fid].kind == "clue" and target is not None:
+            by_target.setdefault(target, []).append(fid)
+    for fids in by_target.values():
+        if any(frags[fid].is_true for fid in fids):
+            continue
+        keep = fids[0]
+        source = data.fragments[keep]
+        frags[keep] = frags[keep].model_copy(
+            update={
+                "is_true": True,
+                "forced_true": True,
+                "content": source.content,
+                "journal": source.journal,
+                "signals": source.signals,
+            }
+        )
+    return frags
 
 
 def appearance_descriptions(data: DialogueData, repo_root: Path = REPO_ROOT) -> dict[str, str]:
@@ -213,6 +244,8 @@ def check(data: DialogueData) -> list[str]:
         if f.false_variant is not None and f.source.kind != "rumor":
             errors.append(f"{fid}: only rumours can be false (dinamica 15)")
         errors += [f"{fid}: exempt NPC {n} does not exist" for n in f.exempt if n not in ids]
+        if f.kind == "clue" and f.points_to not in ids:
+            errors.append(f"{fid}: a clue must point to an existing NPC (points_to)")
         variants = [(f.content, f.signals)]
         if f.false_variant is not None:
             variants.append((f.false_variant.content, f.false_variant.signals))
@@ -235,7 +268,7 @@ def check(data: DialogueData) -> list[str]:
             if step.npc not in ids:
                 errors.append(f"{case.id}: unknown NPC {step.npc}")
             e = step.expect
-            for fid in [e.fragment, *e.journal, *e.allow_fragments]:
+            for fid in [e.fragment, *e.journal, *e.allow_fragments, *step.preset_enabled]:
                 if fid is not None and fid not in data.fragments:
                     errors.append(f"{case.id}: unknown fragment {fid}")
             if e.fragment and data.fragments[e.fragment].holder != step.npc:

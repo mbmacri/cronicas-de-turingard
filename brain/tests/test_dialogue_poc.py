@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ from turingard.tools.dialogue_poc.build import (
     resolve_fragments,
     roll_rumor,
 )
-from turingard.tools.dialogue_poc.schema import ClassifierResult, NpcReply
+from turingard.tools.dialogue_poc.schema import ClassifierResult, FalseVariant, NpcReply
 
 
 @pytest.fixture(scope="module")
@@ -130,3 +131,32 @@ def test_page_engine(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_false_clue_needs_another_true_clue_to_its_npc(data: DialogueData) -> None:
+    clue = data.fragments["fragment.dragon.who_knows_how_to_kill"]
+    rumor = clue.model_copy(
+        update={
+            "source": clue.source.model_copy(update={"kind": "rumor", "from_": "la gente"}),
+            "false_variant": FalseVariant(
+                content="Dicen que el herrero de otra aldea peleó contra la bestia.",
+                journal="Dicen que el herrero de otra aldea peleó contra la bestia.",
+                signals=["herrero de otra aldea"],
+            ),
+        }
+    )
+    always_false = data.config.model_copy(update={"rumor_false_probability": 1.0})
+    alone = replace(data, config=always_false, fragments={**data.fragments, clue_id(): rumor})
+    resolved = resolve_fragments(alone)[clue_id()]
+    assert resolved.is_true and resolved.forced_true  # the only clue to the beggar stays true
+    assert resolved.content == clue.content
+
+    true_twin = clue.model_copy(update={"holder": "npc.robledal.smith_1"})
+    paired = replace(alone, fragments={**alone.fragments, "fragment.twin": true_twin})
+    resolved_pair = resolve_fragments(paired)
+    assert not resolved_pair[clue_id()].is_true  # another true clue leads to the beggar
+    assert resolved_pair["fragment.twin"].is_true
+
+
+def clue_id() -> str:
+    return "fragment.dragon.who_knows_how_to_kill"

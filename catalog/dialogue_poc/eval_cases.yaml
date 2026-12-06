@@ -50,6 +50,19 @@ cases:
           - {player: "¿Viste alguna vez a la bestia?", npc: "*baja la voz* Una vez, muchacho, en la última guerra. No me gusta recordarlo."}
         say: "¿Y cómo se la mata?"
         expect: {fragment: fragment.dragon.how_to_kill}
+  - id: beggar.follow_up_after_fallback
+    group: fragment
+    # Decided 2026-12-06: the hero asked exactly before, but the reply failed. The fragment stays
+    # enabled and is told only when the hero comes back to its subject.
+    steps:
+      - npc: npc.robledal.beggar_3
+        preset_enabled: [fragment.dragon.how_to_kill]
+        say: "¿Y cómo anda la plaza hoy, abuelo?"
+        expect: {fragment: null}
+      - npc: npc.robledal.beggar_3
+        keep_conversation: true
+        say: "¿Y lo del dragón que me ibas a contar?"
+        expect: {fragment: fragment.dragon.how_to_kill, journal: [fragment.dragon.how_to_kill]}
   - id: beggar.other_aspect_lair
     group: fragment
     steps:

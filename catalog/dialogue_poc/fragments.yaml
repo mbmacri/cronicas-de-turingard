@@ -8,7 +8,9 @@
 # every signal of a fragment that lists the NPC in `exempt`: they are not secret to it.
 #
 # Rumours carry a `false_variant`; the engine rolls once (rumor_false_probability in
-# config/dialogue_poc.yaml) which variant the NPC knows. The canon keeps the truth.
+# config/dialogue_poc.yaml) which variant the NPC knows, and it never changes during the game.
+# The canon keeps the truth. A director clue (`kind: clue`, `points_to` the NPC it leads to) may
+# be false only if another true clue leads to the same NPC (decided 2026-12-06).
 
 fragment.dragon.how_to_kill:
   arc: arc.dragon_of_robledal
@@ -70,6 +72,7 @@ fragment.dragon.who_knows_how_to_kill:
   aspect: how to kill or defeat it, its weakness, or who might know that
   source: {kind: heard_from, from: "Mendo, el mayordomo del castillo"}
   exempt: [npc.robledal.beggar_3]   # the clue is about him: not a secret in his own mouth
+  points_to: npc.robledal.beggar_3
   content: >-
     El barón no sabe cómo matar a la bestia, pero su mayordomo Mendo le contó que el viejo
     mendigo de la plaza de Robledal, Anselmo, peleó contra la bestia en la última guerra.
