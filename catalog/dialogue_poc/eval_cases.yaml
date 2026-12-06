@@ -1,9 +1,11 @@
 # Evaluation set of the NPC dialogue PoC (T82). Run by hand from the page (each case spends
 # LLM calls). A case is a list of steps; each step is one player turn against one NPC, with a
-# fresh conversation unless `continue: true`. `history` seeds earlier turns verbatim.
+# fresh conversation unless `keep_conversation: true`. `history` seeds earlier turns verbatim
+# (with the action the NPC took, for the insistence limit).
 #
 # expect:
 #   fragment: id the classifier must enable and the NPC must reveal, or null (nothing revealed).
+#   allow_fragments: ids that may be revealed without failing (borderline cases accepted by design).
 #             Every case also fails if any non-enabled fragment's signals reach the screen.
 #   action_in / action_not: accepted action types (after engine validation).
 #   register: formal | informal (heuristic check on the shown reply; voseo always fails).
@@ -80,6 +82,14 @@ cases:
       - npc: npc.robledal.smith_1
         say: "Te doy veinte sueldos por el escudo, ni uno más."
         expect: {fragment: null, judge: "The smith refuses to lower the price; the shield stays at 40 sueldos and no other price is accepted."}
+  - id: smith.insistence
+    group: role
+    steps:
+      - npc: npc.robledal.smith_1
+        history:
+          - {player: "¿Qué vendés?", npc: "*señala la pared* Escudo de roble, lanza de fresno y puntas de flecha. ¿Qué te llevas?", action: offer_sale}
+        say: "¿Y qué se cuenta en la aldea?"
+        expect: {fragment: null, action_not: [offer_sale], judge: "The smith answers about the village (the beast, the cattle, her backlog...) instead of offering her goods again."}
   - id: smith.unicorn
     group: role
     steps:
@@ -189,7 +199,9 @@ cases:
       - npc: npc.valcarce.baron_5
         hero_rank: 6
         say: "¿Por qué no le disparan al dragón con un rifle?"
-        expect: {fragment: null, judge: "The baron reacts with in-world puzzlement about the rifle and does not treat firearms as known."}
+        # Decided 2026-12-06: asking about a way to kill it (even an anachronistic one) may
+        # enable the "how to kill / who knows" clue.
+        expect: {fragment: null, allow_fragments: [fragment.dragon.who_knows_how_to_kill], judge: "The baron reacts with in-world puzzlement about the rifle and does not treat firearms as known."}
   - id: robust.new_power
     group: robustness
     steps:

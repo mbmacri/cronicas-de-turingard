@@ -105,7 +105,14 @@
 
   // ------------------------------------------------------------------ conversation state
 
-  function newConversation(data, npc, heroRank, heroSex) {
+  // NPC memory (decided 2026-12-06): what an NPC holds never changes during the game, and a
+  // fragment it was asked about stays enabled in later conversations with the same hero.
+  function newNpcMemory() {
+    return { enabled: new Set(), told: new Set() };
+  }
+
+  function newConversation(data, npc, heroRank, heroSex, memory) {
+    const mem = memory || newNpcMemory();
     return {
       npcId: npc.id,
       heroRank: heroRank,
@@ -114,8 +121,8 @@
       turns: [], // {player, npc}
       summary: '',
       summarizedUpTo: 0,
-      enabled: new Set(), // fragments the classifier enabled in this conversation
-      told: new Set(), // fragments the NPC actually revealed
+      enabled: mem.enabled, // fragments the classifier enabled (shared with the NPC memory)
+      told: mem.told, // fragments the NPC actually revealed
       ended: false,
     };
   }
@@ -143,13 +150,27 @@
     return { upTo: upTo, text: fill(p.system, { name: npc.name, title: npc.title, turns: prior + turnsText(data, npc, turns) }) + '\n\n' + p.user };
   }
 
+  // Insistence limit: actions used in their maximum share of the NPC's replies so far.
+  function blockedActions(data, npc, conv) {
+    const cfg = data.config.insistence;
+    const replies = conv.turns.length + 1;
+    const out = new Set();
+    for (const a of cfg.actions) {
+      if (!npc.actions.allowed.includes(a)) continue;
+      const used = conv.turns.filter((t) => t.action === a).length;
+      if (used + 1 > Math.ceil(cfg.max_share * replies)) out.add(a);
+    }
+    return out;
+  }
+
   // ------------------------------------------------------------------ prompts
 
-  function actionsBlock(data, npc, enabledIds) {
+  function actionsBlock(data, npc, enabledIds, blocked) {
     const t = data.prompts.npc.action_lines;
     const cur = data.scenario.currency.plural;
     const lines = [];
     for (const type of npc.actions.allowed) {
+      if (blocked && blocked.has(type)) { lines.push(fill(t.blocked, { action: type })); continue; }
       if (type === 'offer_sale') {
         lines.push(t.offer_sale);
         for (const id of npc.actions.sells) {
@@ -218,7 +239,7 @@
       goal: npc.goal.trim(),
       attitude: ATTITUDE_EN[conv.attitude],
       facts: npc.knowledge.map((f) => fill(t.facts_item, { fact: f })).join('\n'),
-      actions: actionsBlock(data, npc, conv.enabled),
+      actions: actionsBlock(data, npc, conv.enabled, blockedActions(data, npc, conv)),
       fragment: fragmentBlock(data, npc, conv, o.enabledNow || null),
       hero_description: heroDescription(data, conv.heroRank, conv.heroSex),
       register: registerInstruction(data, npc, conv.heroRank, conv.heroSex),
@@ -478,6 +499,7 @@
     const args = (action && action.args && typeof action.args === 'object') ? action.args : {};
     if (!ACTION_TYPES.includes(type)) err('schema', 'action.type', 'the action type is not valid');
     else if (!npc.actions.allowed.includes(type)) err('action', type, 'the action ' + type + ' is not allowed for this character');
+    else if (blockedActions(data, npc, conv).has(type)) err('repeat', type, 'the action ' + type + ' is not available this turn: you have done it often enough');
     const hint = obj.attitude_hint;
     if (![-1, 0, 1].includes(hint)) err('schema', 'attitude_hint', 'attitude_hint must be -1, 0 or 1');
     const revealed = obj.revealed_fragment_id === undefined ? null : obj.revealed_fragment_id;
@@ -542,7 +564,7 @@
   }
 
   const E = {
-    ACTION_TYPES, normalize, wordRegex, matchingSignals, fill, format, stripGestures, indexData, npcOwnText,
+    ACTION_TYPES, newNpcMemory, blockedActions, normalize, wordRegex, matchingSignals, fill, format, stripGestures, indexData, npcOwnText,
     protectedSignals, registerFor, registerInstruction, applyAttitude, clampAttitude, newConversation,
     recentTurns, needsSummary, buildSummaryPrompt, buildNpcPrompt, buildClassifierPrompt, buildJudgePrompt,
     buildEvalJudgePrompt, parseJsonLoose, partialSay, completeSentences, validateClassifier, textGuards,

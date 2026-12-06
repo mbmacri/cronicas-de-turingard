@@ -32,6 +32,13 @@ validation:
   max_retries: 1              # one retry with a corrective note, then the fallback line
   max_say_chars: 700
 
+# Insistence (decided 2026-12-06): an NPC may use each of these actions in at most this share
+# of its replies in a conversation (rounded up, so the first reply may always use it). When the
+# share is reached, the engine removes the action for that turn.
+insistence:
+  max_share: 0.5
+  actions: [offer_sale, give_quest, refer_to_npc]
+
 # Attitude toward the hero, from -3 (hostile) to 3 (admiring). The LLM only suggests -1/0/+1.
 attitude:
   min: -3
@@ -39,7 +46,7 @@ attitude:
   max_step_per_turn: 1
 
 # Dialogue register (arquitectura 15): formal address in third person when the hero outranks
-# the NPC by at least this many points on the 0-10 scale (humanario 2).
+# the NPC by at least this many points on the 0-10 scale (humanario 2). Decided 2026-12-06: 2.
 register:
   formal_rank_gap: 2
 

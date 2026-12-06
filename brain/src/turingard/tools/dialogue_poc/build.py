@@ -235,7 +235,7 @@ def check(data: DialogueData) -> list[str]:
             if step.npc not in ids:
                 errors.append(f"{case.id}: unknown NPC {step.npc}")
             e = step.expect
-            for fid in [e.fragment, *e.journal]:
+            for fid in [e.fragment, *e.journal, *e.allow_fragments]:
                 if fid is not None and fid not in data.fragments:
                     errors.append(f"{case.id}: unknown fragment {fid}")
             if e.fragment and data.fragments[e.fragment].holder != step.npc:

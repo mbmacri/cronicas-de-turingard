@@ -110,6 +110,7 @@ npc:
     quest_item: '    - {{quest_id}}: {{quest_title}}; reward {{reward}} {{currency}}; proof: {{proof}}'
     reveal_fragment: '- reveal_fragment: only for the secret under "Secret knowledge", if there is one.'
     end_conversation: '- end_conversation: you end the talk (rudeness, threats, or you must go back to work).'
+    blocked: '- {{action}} is NOT available this turn: you have done it often enough. Do not push it again now; answer what the hero said.'
   corrective_note: |-
     [Engine note, not part of the story] Your previous reply was rejected: {{reasons}}. Write a new reply that follows every rule above, as the same JSON object.
   turn_player: 'Hero: {{text}}'

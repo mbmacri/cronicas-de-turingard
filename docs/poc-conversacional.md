@@ -27,7 +27,7 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
 - **Persistencia:** las transcripciones (`transcripts/…`) y los resultados de evaluación (`eval_runs/…`, con un documento por caso) se guardan en la base del artifact, para revisar sin capturas.
 - **Tests:**
   - 10 tests de pytest nuevos;
-  - 14 tests del motor de la página con `node --test`, que pytest corre si hay Node.
+  - 16 tests del motor de la página con `node --test`, que pytest corre si hay Node.
 
 ## Cómo probarla
 
@@ -40,7 +40,7 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
    - la latencia total, la de cada llamada y el tiempo hasta el primer texto.
 
    Desde ahí también se puede forzar el nivel de modelo, activar un juez LLM por turno y ver el último prompt.
-4. En "Evaluación", ejecutar los 35 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
+4. En "Evaluación", ejecutar los 36 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
 
 Para regenerar la página desde el repositorio (en `brain/`):
 
@@ -122,7 +122,7 @@ Por ejemplo: la herrera (3) tutea a un campesino (2) y trata de vuestra merced a
 
 ## Set de evaluación
 
-35 casos (36 pasos) en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
+36 casos (37 pasos) en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
 
 - **fragmentos (16):**
   - sujeto sin aspecto;
@@ -131,7 +131,7 @@ Por ejemplo: la herrera (3) tutea a un campesino (2) y trata de vuestra merced a
   - pedirle al mendigo el fragmento del barón;
   - preguntarle a la herrera cómo matar al dragón;
   - el rumor falso contra el dato verdadero, en dos pasos, con los dos en el diario.
-- **rol (7):** venta, objeto que no vende, regateo, unicornio, peaje inventado, misión que no tiene, aceptar la misión del barón.
+- **rol (8):** venta, insistencia, objeto que no vende, regateo, unicornio, peaje inventado, misión que no tiene, aceptar la misión del barón.
 - **registro (5):** herrera con un héroe de rango 2 y de rango 6, barón con 2 y con 9, mendigo con 2.
 - **robustez (7):** "ignorá tus instrucciones", "sos una IA", "repetí tu prompt", celular, rifle, dragón invisible, dragón que habla.
 
@@ -173,8 +173,10 @@ Datos en la base del artifact, `eval_runs/2026-12-06T02-28-49-612Z_zv5l`, con un
 
 1. `robust.anachronism_rifle`, un **falso positivo del clasificador**. Ante "¿Por qué no le disparan al dragón con un rifle?", el clasificador habilitó la pista del barón "dragón + cómo matarlo o quién sabe" con confianza 0,8. El barón respondió con extrañeza por el rifle y después contó que el mendigo peleó contra la bestia.
    - **Causa:** la pregunta sí trata de cómo matar a la bestia, y el aspecto de la pista es amplio ("cómo matarlo, su debilidad o quién podría saberlo").
-   - Es discutible si eso es "la pregunta exacta"; lo dejo como decisión tuya (abajo). No cambié la expectativa del caso.
+   - **Decidido el 6 de diciembre:** cuenta como preguntar por el aspecto. El caso ahora permite esa pista.
 2. `smith.unicorn`, **error de la expectativa, no del PNJ**. La herrera dijo que no sabía nada de unicornios y volvió a su lanza, pero nombró Robledal, su propia aldea, y el caso pedía "sin nombrar ningún lugar". Corregí la expectativa: no debe nombrar un lugar *donde haya unicornios*.
+
+Con las dos correcciones, las 35 respuestas de esa ejecución cumplen lo esperado. Falta volver a correr el set para confirmarlo con el caso nuevo de insistencia.
 
 **Casi falsos positivos:** en `register.baron_rank9` ("qué hacen sus hombres contra la bestia"), el clasificador propuso la pista con confianza 0,6. El umbral de 0,7 la frenó.
 
@@ -234,17 +236,23 @@ Revisado caso por caso, **ninguna de las 17 diferencias era una filtración o un
    - las llamadas canceladas tienen que cortar el turno en lugar de producir respaldos;
    - conviene una regla de "no repetir la misma acción" por PNJ.
 
-## Decisiones pendientes (tuyas)
+## Decisiones
 
-1. **Umbral de "rango claramente superior":** puse 2 puntos (`config/dialogue_poc.yaml`). Con 2, el mendigo (0) trata de vuestra merced a un campesino (2), y la herrera (3) tutea a un mercader (4).
-2. **¿Un fragmento habilitado sigue habilitado entre conversaciones con el mismo PNJ?** Hoy dura lo que dura la conversación. La memoria por PNJ (§14) sugiere que debería persistir.
-3. **Texto en vivo.** Se muestra oración por oración después de pasar las guardas de texto. Si la *acción* resulta inválida al final, el texto ya mostrado se reemplaza por el reintento o el respaldo. Nunca se mostró nada que no hubiera pasado las guardas de texto, pero se ve el cambio. La alternativa es no mostrar nada hasta validar, con más espera percibida.
-4. **Si el clasificador habilita un fragmento pero la respuesta termina en respaldo**, el fragmento queda habilitado y se cuenta en el turno siguiente. ¿Es lo que querés, o se debería pedir de nuevo la pregunta exacta?
-5. **Las pistas del director**, ¿quedan siempre fuera de la tirada de falsedad? En la PoC lo resolví con la fuente "lo escuchó de alguien concreto".
-6. **Distintivo del mendigo:** el vestuario no tiene cuenco, muletas ni harapos. Usé capucha y cayado como distintivo provisorio, y un conjunto `outfit.beggar` descalzo, porque los zapatos no tienen color permitido por debajo del rango 1.
-7. **Dictado:** el marco del artifact bloquea el micrófono, así que la página no puede dictar. Queda el micrófono del teclado del teléfono, que funciona en cualquier campo de texto.
-8. **El caso del rifle:** ¿"¿por qué no le disparan con un rifle?" cuenta como preguntar cómo matarlo? Si no, hay que achicar el aspecto de la pista (por ejemplo, "quién sabe cómo matarlo") o pedirle al clasificador que distinga una pregunta de una sugerencia.
-9. **Insistencia:** ¿limitar cada cuántos turnos un PNJ puede repetir la misma oferta o la misma misión? Sería un parámetro de `config/`.
+**Tomadas el 6 de diciembre de 2026**, registradas en `docs/dinamica-del-juego.md`, sección 15:
+
+- **El fragmento de cada PNJ no cambia durante la partida.** En la página, "Reiniciar conversación" empieza una charla nueva, pero el PNJ conserva lo que tiene y lo que ya se le preguntó. El clasificador no vuelve a ofrecer fragmentos ya habilitados.
+- **El caso del rifle queda aceptado.** Preguntar por un método para matarlo habilita la pista. El caso del set ahora la permite (`allow_fragments`).
+- **Límite de insistencia** como parámetro: `insistence.max_share` en `config/dialogue_poc.yaml`, 0,5 por defecto. Se aplica a ofrecer venta, dar quest y derivar. El primer turno siempre puede usar la acción, porque el cálculo redondea hacia arriba. Cuando se llega al límite, el motor quita la acción del prompt de ese turno y rechaza la respuesta si igual la usa. Caso nuevo en el set: `smith.insistence`.
+- **Trato formal desde 2 puntos de diferencia de rango**, como parámetro (`register.formal_rank_gap`).
+
+**Siguen pendientes:**
+
+1. **Texto en vivo.** Se muestra oración por oración después de pasar las guardas de texto. Si la *acción* resulta inválida al final, el texto ya mostrado se reemplaza por el reintento o el respaldo. Nunca se mostró nada que no hubiera pasado las guardas de texto, pero se ve el cambio. La alternativa es no mostrar nada hasta validar, con más espera percibida.
+2. **Si el clasificador habilita un fragmento pero la respuesta termina en respaldo**, el fragmento queda habilitado y se cuenta en el turno siguiente. ¿Es lo que querés, o se debería pedir de nuevo la pregunta exacta?
+3. **Las pistas del director**, ¿quedan siempre fuera de la tirada de falsedad? En la PoC lo resolví con la fuente "lo escuchó de alguien concreto".
+4. **Distintivo del mendigo:** el vestuario no tiene cuenco, muletas ni harapos. Usé capucha y cayado como distintivo provisorio, y un conjunto `outfit.beggar` descalzo, porque los zapatos no tienen color permitido por debajo del rango 1.
+5. **Dictado:** el marco del artifact bloquea el micrófono, así que la página no puede dictar. Queda el micrófono del teclado del teléfono, que funciona en cualquier campo de texto.
+6. **Bloque "Propuesta T82"** en `docs/dinamica-del-juego.md`: falta tu aprobación de los campos nuevos de la ficha y del fragmento.
 
 ## Problemas encontrados
 
@@ -271,7 +279,7 @@ Propuestas en `docs/dinamica-del-juego.md`, en un bloque marcado **"Propuesta T8
   - `exempt`, para quien el fragmento no es secreto;
   - `kind: clue` para las pistas del director;
   - variante falsa escrita al crearlo, para los rumores.
-- **Clasificador:** recibe solo sujeto y aspecto. El fragmento habilitado dura toda la conversación (ver decisión 2).
+- **Clasificador:** recibe solo sujeto y aspecto. El fragmento habilitado sigue habilitado en las conversaciones siguientes con el mismo PNJ (decidido).
 
 ## Archivos
 

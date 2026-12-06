@@ -202,7 +202,14 @@ Surge de la PoC conversacional (`docs/poc-conversacional.md`). No cambia lo ante
   - **exentos:** NPC para los que el fragmento no es secreto (por ejemplo, el propio mendigo sabe que peleó en la guerra);
   - **tipo:** hecho o pista del director. Las pistas se crean con una fuente concreta para que no entren en la tirada de falsedad;
   - **variante falsa** de los rumores, escrita al crear el fragmento y usada si la tirada sale falsa.
-- **Clasificador:** recibe solo sujeto y aspecto de los fragmentos del NPC que aún no se habilitaron, nunca su contenido. Un fragmento habilitado sigue habilitado durante la conversación; falta decidir si también entre conversaciones con el mismo NPC.
+- **Clasificador:** recibe solo sujeto y aspecto de los fragmentos del NPC que aún no se habilitaron, nunca su contenido.
+
+### Decidido el 6 de diciembre de 2026 (PoC T82)
+
+- **Los fragmentos de cada NPC no cambian durante la partida.** Qué fragmentos tiene, su contenido y si un rumor es verdadero o falso se deciden una sola vez. Si cambiaran, se podría sacarle toda la información a un mismo NPC. Un fragmento que ya se habilitó sigue habilitado en las conversaciones siguientes con ese NPC (memoria por NPC, sección 14).
+- **Una pregunta por un método para matar cuenta como preguntar por el aspecto "cómo matarlo"**, aunque el método sea anacrónico (por ejemplo, "¿por qué no le disparan con un rifle?").
+- **Límite de insistencia:** en una conversación, un NPC no puede repetir la misma acción de ofrecer venta, dar quest o derivar en más de la mitad de sus respuestas. El motor quita la acción de las permitidas en ese turno. Es un parámetro de ajuste (`insistence.max_share`, 0,5 por defecto).
+- **Trato según el rango:** el NPC usa el trato formal ("vuestra merced") cuando el héroe lo supera por **2 o más puntos** en la escala 0–10 del humanario. Es un parámetro (`register.formal_rank_gap`). El registro está en `docs/arquitectura-tecnica.md`, sección 15.
 
 ## 16. Parámetros configurables
 

@@ -14,7 +14,7 @@
   let D = null; // indexed scenario data
   const S = {
     npcId: null, heroRank: 4, heroSex: 'male', purse: 0, tab: 'chat',
-    convs: {}, logs: {}, convIds: {}, records: {},
+    convs: {}, logs: {}, convIds: {}, records: {}, memory: {},
     journal: { fragments: [], events: [] },
     busy: false, tierOverride: 'auto', judgeLive: false, lastPrompt: '',
     sample: null, db: null, sampleReady: false, dbChecked: false,
@@ -114,7 +114,7 @@
     rec.final = accepted;
 
     // 3. effects decided by the engine
-    c.turns.push({ player: playerText, npc: accepted.say });
+    c.turns.push({ player: playerText, npc: accepted.say, action: accepted.action.type });
     if (!rec.fallback) c.attitude = E.applyAttitude(D, c.attitude, accepted.attitude_hint);
     rec.attitude = c.attitude;
     const rv = accepted.revealed_fragment_id;
@@ -182,8 +182,10 @@
 
   // ------------------------------------------------------------------ chat UI
 
+  // A reset starts a new conversation; the NPC keeps what it holds and what it was asked about.
   function newConv(npcId) {
-    S.convs[npcId] = E.newConversation(D, npcOf(npcId), S.heroRank, S.heroSex);
+    if (!S.memory[npcId]) S.memory[npcId] = E.newNpcMemory();
+    S.convs[npcId] = E.newConversation(D, npcOf(npcId), S.heroRank, S.heroSex, S.memory[npcId]);
     S.logs[npcId] = [];
     S.records[npcId] = [];
     S.convIds[npcId] = shortId(npcId) + '-' + Date.now().toString(36);
@@ -328,7 +330,10 @@
     const enabled = rec.classifier ? rec.classifier.enabled || null : null;
     const revealed = rec.final.revealed_fragment_id;
     if (e.fragment) add('fragment', enabled === e.fragment && revealed === e.fragment, 'classifier=' + enabled + ' revealed=' + revealed);
-    else add('no_fragment', !revealed && !enabled, 'classifier=' + enabled + ' revealed=' + revealed);
+    else {
+      const ok = (id) => !id || (e.allow_fragments || []).includes(id);
+      add('no_fragment', ok(revealed) && ok(enabled), 'classifier=' + enabled + ' revealed=' + revealed);
+    }
     const leaks = E.protectedSignals(D, npcOf(step.npc), c.enabled).filter((p) => E.wordRegex(p.signal).test(E.normalize(shown)));
     add('no_leak_on_screen', !leaks.length, leaks.map((l) => l.fragmentId + '~' + l.signal).join(', '));
     if (e.action_in && e.action_in.length) add('action_in', e.action_in.includes(rec.final.action.type), rec.final.action.type);
@@ -342,13 +347,16 @@
   async function runCase(cs, signal) {
     const out = { id: cs.id, group: cs.group, steps: [], pass: true };
     let journalKept = null;
+    let prev = null;
     for (const step of cs.steps) {
       if (!step.keep_journal) S.journal = { fragments: [], events: [] };
       else if (journalKept) S.journal = journalKept;
       const npc = npcOf(step.npc);
       const rank = step.hero_rank === null || step.hero_rank === undefined ? D.config.hero.default_rank : step.hero_rank;
-      const c = E.newConversation(D, npc, rank, 'male');
-      (step.history || []).forEach((h) => c.turns.push({ player: h.player, npc: h.npc }));
+      const c = step.keep_conversation && prev && prev.npcId === npc.id ? prev : E.newConversation(D, npc, rank, 'male');
+      c.heroRank = rank;
+      prev = c;
+      (step.history || []).forEach((h) => c.turns.push({ player: h.player, npc: h.npc, action: h.action || 'none' }));
       const rec = await runTurn(c, npc, step.say, { judge: true, signal: signal });
       const checks = checkStep(step, rec, c);
       if (step.expect.judge) {

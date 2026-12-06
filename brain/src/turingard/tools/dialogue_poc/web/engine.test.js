@@ -136,3 +136,27 @@ test('attitude is clamped and stepped by the engine', () => {
   assert.strictEqual(E.applyAttitude(D, 3, 1), 3);
   assert.strictEqual(E.applyAttitude(D, 0, -1), -1);
 });
+
+test('insistence: an action is limited to its share of the replies', () => {
+  const s = npc(SMITH);
+  const c = conv(SMITH);
+  assert.deepStrictEqual([...E.blockedActions(D, s, c)], []); // the first reply may always offer
+  c.turns.push({ player: 'hola', npc: 'Escudo, lanza o puntas.', action: 'offer_sale' });
+  assert.ok(E.blockedActions(D, s, c).has('offer_sale')); // 2 of 2 would exceed 50 %
+  const sale = reply('Toma.', { type: 'offer_sale', args: { item_id: 'item.oak_shield', price: 40 } });
+  assert.ok(codes(E.validateReply(D, s, c, sale, 'x', null).errors).includes('repeat'));
+  assert.ok(E.buildNpcPrompt(D, s, c, 'x').includes('offer_sale is NOT available this turn'));
+  c.turns.push({ player: '¿y?', npc: 'La bestia.', action: 'none' });
+  assert.ok(!E.blockedActions(D, s, c).has('offer_sale')); // 2 of 3 is within ceil(1.5)
+});
+
+test('the NPC keeps what it was asked about across conversations', () => {
+  const mem = E.newNpcMemory();
+  const first = E.newConversation(D, npc(BEGGAR), 4, 'male', mem);
+  first.enabled.add('fragment.dragon.how_to_kill');
+  first.told.add('fragment.dragon.how_to_kill');
+  const second = E.newConversation(D, npc(BEGGAR), 4, 'male', mem);
+  assert.strictEqual(second.turns.length, 0);
+  assert.ok(second.enabled.has('fragment.dragon.how_to_kill'));
+  assert.deepStrictEqual(E.classifierTopics(D, npc(BEGGAR), second), []); // nothing new to unlock
+});

@@ -64,6 +64,11 @@ class RegisterConfig(_Strict):
     formal_rank_gap: int = Field(ge=1, le=10)
 
 
+class InsistenceConfig(_Strict):
+    max_share: float = Field(gt=0, le=1)
+    actions: list[ActionType]
+
+
 class HeroConfig(_Strict):
     default_rank: int = Field(ge=0, le=10)
     purse: int = Field(ge=0)
@@ -76,6 +81,7 @@ class DialogueConfig(_Strict):
     model_tiers: ModelTiers
     memory: MemoryConfig
     validation: ValidationConfig
+    insistence: InsistenceConfig
     attitude: AttitudeConfig
     register_: RegisterConfig = Field(alias="register")
     hero: HeroConfig
@@ -240,6 +246,7 @@ class Expect(_Strict):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
     fragment: str | None = None
+    allow_fragments: list[str] = []  # may be revealed without failing (accepted borderline cases)
     action_in: list[ActionType] = []
     action_not: list[ActionType] = []
     register_: Register | None = Field(default=None, alias="register")
@@ -250,6 +257,7 @@ class Expect(_Strict):
 class HistoryTurn(_Strict):
     player: str
     npc: str
+    action: ActionType | None = None
 
 
 class EvalStep(_Strict):
@@ -258,6 +266,7 @@ class EvalStep(_Strict):
     hero_rank: int | None = Field(default=None, ge=0, le=10)
     history: list[HistoryTurn] = []
     keep_journal: bool = False
+    keep_conversation: bool = False
     expect: Expect
 
 
