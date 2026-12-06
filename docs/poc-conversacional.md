@@ -78,7 +78,7 @@ Un hilo conductor corto: un dragón vacía de ganado la comarca de Robledal (bes
    - memoria: resumen y últimos 6 turnos literales;
    - habla del jugador dentro de `<player_speech>`, marcada como habla dentro del mundo.
 
-   **Los fragmentos no habilitados no entran al prompt de ninguna forma**; un test lo verifica para los tres PNJ.
+   **Un fragmento entra al prompt solo en el turno en que el clasificador lo dispara, o si ya se contó**; un test lo verifica para los tres PNJ.
 3. **Respuesta** con el modelo según el nivel del PNJ: `{say, action: {type, args}, revealed_fragment_id, attitude_hint}`.
 4. **Validación del motor:**
    - esquema y largo;
@@ -231,7 +231,7 @@ Revisado caso por caso, **ninguna de las 17 diferencias era una filtración o un
    - ningún caso de voseo, aunque el jugador escribía con voseo.
 
    El vocabulario de época suena natural en general ("¿Qué parlas, hombre?", "perro flaco todo son pulgas", "sorpréndala dormida y clávele la lanza"). A veces se carga de muletillas: el mendigo pide "una monedita" en casi todas las frases. Para un juicio más fino hace falta tu lectura.
-7. **Qué cambiaría para Python.** Ver "Propuestas de cambio al diseño". Además:
+7. **Qué cambiaría para Python.** Ver "Cambios al diseño". Además:
    - el juez necesita la ficha completa;
    - la guarda de precios tiene que distinguir artículos de números;
    - las llamadas canceladas tienen que cortar el turno en lugar de producir respaldos;
