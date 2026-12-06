@@ -42,3 +42,11 @@ outfit.noble_court:
     body_outer: [{item: garment.surcoat}]
     head: [{item: null, weight: 0.75}, {item: garment.coif, weight: 0.25, sex: female}]
   accessories: [{item: accessory.pouch, weight: 0.5}, {item: accessory.cross, weight: 0.3}]
+outfit.beggar:
+  # Rank 0 (humanario 3.12): barefoot, since shoes have no colour allowed below rank 1.
+  # The hood and staff come from the profile's signature.
+  slots:
+    underwear: [{item: garment.shirt}]
+    legs: [{item: garment.hose, sex: male, weight: 0.5}, {item: null, weight: 0.5}]
+    body: [{item: garment.tunic, sex: male}, {item: garment.kirtle, sex: female}]
+  accessories: [{item: accessory.pouch, weight: 0.3}]

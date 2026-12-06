@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diálogo con PNJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool that still feels like the world: a herald's roll, not a dashboard.
+   IDEA: the conversation is a heraldic roll; each NPC is a shield-card, the journal a chronicle.
+   PICTURE: the chat itself, framed like a tabard: sable band on top, argent field, gules accents.
+   COLOUR and TYPE: sable/argent of the Valcárcel arms with one gules accent; Alegreya + Alegreya Sans.
+   LAYOUT: one column for the phone; NPC cards scroll sideways; input pinned at the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#121214);--card:light-dark(#ffffff,#1c1c20);--ink:light-dark(#151515,#ecebe8);--mute:light-dark(#5e5c58,#a6a39d);--line:light-dark(#dddad3,#2d2d33);--sable:light-dark(#151515,#050506);--argent:#f2f1ee;--gules:light-dark(#b3122a,#ff5a6e);--gules-soft:light-dark(#fbe6e9,#3a1a20);--ok:light-dark(#1d6b3a,#62d38e);--warn:light-dark(#9a5b00,#f2b452)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gules);outline-offset:2px}
+.muted{color:var(--mute)}
+.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sable);color:var(--argent);padding:14px max(4vw,14px) 12px;padding-top:max(14px,env(safe-area-inset-top))}
+.top h1{font-size:28px}
+.top p{margin:2px 0 0;font-size:13px;opacity:.75}
+.npcs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px max(4vw,14px) 4px;background:var(--sable)}
+.npc{flex:0 0 min(78%,250px);scroll-snap-align:start;text-align:left;background:#26262b;color:var(--argent);border:2px solid transparent;border-radius:14px 14px 40px 40px/14px 14px 26px 26px;padding:10px 14px 16px;min-height:96px}
+.npc[aria-pressed=true]{border-color:var(--gules);background:#2f2f35}
+.npc b{display:block;font-family:Alegreya,serif;font-size:20px}
+.npc span{display:block;font-size:13px;opacity:.8}
+.npc i{display:inline-block;margin-top:6px;font-style:normal;font-size:12px;padding:1px 8px;border-radius:99px;background:#3a3a42}
+.hero{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px max(4vw,14px);border-bottom:1px solid var(--line);background:var(--card)}
+.hero label{display:flex;align-items:center;gap:8px;font-size:14px}
+.hero input[type=range]{width:min(46vw,200px);accent-color:var(--gules)}
+.hero select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.tabs{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:46px;border:0;background:none;font-weight:700;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--gules)}
+main{max-width:760px;margin:0 auto}
+section[hidden]{display:none}
+</style>
+<header class="top"><h1 id="title">Diálogo con PNJ</h1><p id="subtitle">Crónicas de Turingard · PoC T82</p></header>
+<nav class="npcs" id="npcs" aria-label="PNJ"></nav>
+<div class="hero" id="hero"></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<style>
+.who{padding:12px max(4vw,14px) 4px}
+.who h2{font-size:24px}
+.who .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.who details{margin-top:6px;font-size:14px}
+.log{display:flex;flex-direction:column;gap:10px;padding:10px max(4vw,14px) 120px;min-height:46vh}
+.msg{max-width:88%;padding:9px 13px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--sable);color:var(--argent);border-bottom-right-radius:4px}
+.msg.npc{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.npc em{color:var(--mute)}
+.msg.fallback{font-style:italic;color:var(--mute)}
+.msg .tag{display:block;font-size:12px;color:var(--mute);margin-top:4px;font-style:normal}
+.card{align-self:flex-start;max-width:92%;border:2px solid var(--gules);background:var(--gules-soft);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.card button,.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--gules);color:#fff;font-weight:700}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.thinking{align-self:flex-start;color:var(--mute);font-style:italic;display:flex;gap:6px;align-items:center}
+.dots{display:inline-flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--gules);animation:b 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.say{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:8px max(4vw,10px) max(8px,env(safe-area-inset-bottom))}
+.say form{display:flex;gap:8px;max-width:760px;margin:0 auto}
+.say textarea{flex:1;resize:none;min-height:46px;max-height:120px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
+.say .row{display:flex;justify-content:space-between;gap:8px;max-width:760px;margin:6px auto 0;font-size:12px}
+.say .row button{background:none;border:0;color:var(--gules);font-weight:700;min-height:32px;padding:0}
+.notice{margin:8px max(4vw,14px);padding:10px 12px;border-radius:10px;background:var(--gules-soft);font-size:14px}
+</style>
+<main>
+<section id="p-chat" role="tabpanel">
+  <div id="notices"></div>
+  <div class="who" id="who"></div>
+  <div class="log" id="log" aria-live="polite"></div>
+</section>
+<style>
+.pad{padding:12px max(4vw,14px) 120px}
+.pad h2{font-size:24px;margin:8px 0}
+.pad h3{font-size:19px;margin:18px 0 8px}
+.entry{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--sable);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.entry.rumor{border-left-color:var(--warn)}
+.entry p{margin:0 0 4px}
+.entry .src{font-size:14px;color:var(--mute)}
+.entry .canon{font-size:12px;margin-top:4px}
+.canon.f{color:var(--gules)}.canon.t{color:var(--ok)}
+.case{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.case summary{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;list-style:none}
+.case summary::-webkit-details-marker{display:none}
+.case .body{padding:0 12px 10px;font-size:14px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--gules);font-weight:700}
+.checks{margin:6px 0;padding-left:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.stat{font-size:17px;margin:6px 0}
+.stat b{font-family:Alegreya,serif;font-size:30px}
+</style>
+<section id="p-journal" role="tabpanel" hidden><div class="pad" id="journal"></div></section>
+<section id="p-eval" role="tabpanel" hidden><div class="pad" id="eval"></div></section>
+<style>
+.debug{margin:0 max(4vw,14px) 130px;border:1px dashed var(--line);border-radius:12px;padding:0 12px;font-size:13px}
+.debug>summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.debug .ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0 10px}
+.debug select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.turn{border-top:1px solid var(--line);padding:8px 0}
+.turn .k{color:var(--mute)}
+.turn .bad{color:var(--gules)}.turn .good{color:var(--ok)}
+.debug pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:340px;overflow:auto;background:var(--card);padding:8px;border-radius:8px}
+</style>
+<details class="debug" id="debug"><summary id="debug-title">Depuración</summary><div id="debug-body"></div></details>
+</main>
+<div class="say" id="say"></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

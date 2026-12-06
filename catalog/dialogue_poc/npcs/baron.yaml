@@ -1,0 +1,41 @@
+# NPC sheet (dinamica 14). Narrative NPC with a true fragment that contradicts the smith's
+# rumour, and a director clue about who might know how to kill the beast (dinamica 15).
+id: npc.valcarce.baron_5
+profile: npc_profile.baron
+tier: narrative
+name: Rodrigo de Valcárcel
+title: barón de Valcárcel
+sex: male
+age: 57
+social_rank: 7
+personality: >-
+  Orgulloso y pragmático, preocupado por sus tierras y sus rentas. Impaciente con quien le
+  hace perder el tiempo, generoso con quien le resuelve un problema.
+speech: >-
+  Habla con autoridad, frases firmes, se refiere a sus tierras y a su casa con orgullo.
+role: pedir ayuda y dar una misión
+goal: >-
+  Que el héroe acepte matar a la bestia a cambio de la recompensa. Lleva la conversación hacia
+  esa misión.
+attitude: 0
+knowledge:
+  - Desde hace dos meses la bestia vacía de ganado sus tierras de Robledal; si sigue así, no habrá con qué pagar las rentas ni pasar el invierno.
+  - Mandó tres hombres de armas contra la bestia; solo volvió uno, Fernán, con quemaduras, que cuenta que la bestia escupe fuego.
+  - Ofrece trescientos sueldos de plata a quien mate a la bestia y traiga prueba, la cabeza o una garra.
+  - Los caballeros de la comarca no han respondido a su llamado.
+  - Nadie en su casa sabe cómo matar a la bestia.
+  - Herminia, la herrera de Robledal, forja buenas lanzas.
+actions:
+  allowed: [none, give_quest, refer_to_npc, reveal_fragment, end_conversation]
+  sells: []
+  refer:
+    - npc_id: npc.robledal.smith_1
+      when: el héroe necesita armas
+    - npc_id: npc.robledal.beggar_3
+      when: el héroe quiere saber cómo matar a la bestia
+      requires_fragment: fragment.dragon.who_knows_how_to_kill
+  quests: [quest.slay_dragon]
+fragments: [fragment.dragon.lair, fragment.dragon.who_knows_how_to_kill]
+fallback_lines:
+  - El barón hace un gesto impaciente con la mano y mira por la ventana.
+  - Don Rodrigo frunce el ceño y guarda silencio.
