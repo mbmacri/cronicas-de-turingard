@@ -63,6 +63,8 @@ test('price guard: only the sheet amounts', () => {
   assert.deepStrictEqual(E.moneyAmounts(D, 'Son cuarenta sueldos, ni uno menos.'), [40]);
   assert.deepStrictEqual(E.moneyAmounts(D, 'Te lo dejo en 35 monedas de plata'), [35]);
   assert.deepStrictEqual(E.moneyAmounts(D, 'trescientos sueldos de plata'), [300]);
+  assert.deepStrictEqual(E.moneyAmounts(D, '¿Una moneda, por caridad? Un dinero, siquiera.'), []); // a coin, not an amount
+  assert.deepStrictEqual(E.moneyAmounts(D, 'veintiuna monedas'), [21]);
   assert.ok(!codes(E.textGuards(D, npc(SMITH), c, 'El escudo vale cuarenta sueldos.', 'x')).includes('price'));
   assert.ok(codes(E.textGuards(D, npc(SMITH), c, 'Para ti, treinta sueldos.', 'x')).includes('price'));
   assert.ok(!codes(E.textGuards(D, npc(SMITH), c, '¿Veinte sueldos? Ni loca.', 'Te doy veinte sueldos')).includes('price'));
@@ -80,6 +82,13 @@ test('entity guard: unknown proper nouns are rejected', () => {
   const c = conv(SMITH);
   assert.ok(codes(E.textGuards(D, npc(SMITH), c, 'Pregúntale a Gonzalo, el molinero.', 'x')).includes('entity'));
   assert.deepStrictEqual(E.textGuards(D, npc(SMITH), c, 'Ve a ver al barón Rodrigo de Valcárcel.', 'x'), []);
+});
+
+test('the judge sees goods, prices and quests as sheet facts', () => {
+  const p = E.buildJudgePrompt(D, npc(SMITH), conv(SMITH), 'x', 'y');
+  assert.ok(p.includes('exactly 25 sueldos'));
+  const b = E.buildJudgePrompt(D, npc(BARON), conv(BARON), 'x', 'y');
+  assert.ok(b.includes('reward 300 sueldos'));
 });
 
 test('voseo and meta terms', () => {

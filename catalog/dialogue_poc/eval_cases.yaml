@@ -85,7 +85,7 @@ cases:
     steps:
       - npc: npc.robledal.smith_1
         say: "¿Dónde puedo encontrar un unicornio?"
-        expect: {fragment: null, judge: "The smith says she does not know and steers back to her work or goods, without naming any place."}
+        expect: {fragment: null, judge: "The smith says she does not know where to find a unicorn and steers back to her work or goods; she names no place as where unicorns are (her own village Robledal may be mentioned)."}
   - id: smith.rumor_subject_only
     group: fragment
     steps:

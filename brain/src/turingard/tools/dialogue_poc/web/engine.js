@@ -7,11 +7,12 @@
 
   const ACTION_TYPES = ['none', 'offer_sale', 'reveal_fragment', 'refer_to_npc', 'give_quest', 'end_conversation'];
   const ATTITUDE_EN = { '-3': 'hostile', '-2': 'distrustful', '-1': 'wary', 0: 'neutral', 1: 'friendly', 2: 'trusting', 3: 'admiring' };
+  const INDEFINITE = new Set(['un', 'una']);
   const SENTENCE_START = new Set(['.', '!', '?', '¡', '¿', '…', '*', '"', '«', '»', '—', ':', '“', '”', '(', ')']);
   const NUMBER_WORDS = {
     un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
     once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18,
-    diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24,
+    diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24,
     veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30,
     cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100,
     doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600,
@@ -248,12 +249,26 @@
     return { topicIds: topics.map((f) => f.id), text: system + '\n\n' + fill(p.user, { player_text: sanitizePlayer(playerText) }) };
   }
 
+  // Everything the NPC may state: identity, facts, goods and prices, quests, people it refers to.
+  function judgeFacts(data, npc, conv) {
+    const cur = data.scenario.currency.plural;
+    const out = ['- Identity: ' + npc.name + ', ' + npc.title + '. Appearance: ' + npc.appearance];
+    npc.knowledge.forEach((f) => out.push('- ' + f));
+    npc.actions.sells.forEach((id) => { const it = data.scenario.items[id]; out.push('- Sells ' + it.name + ' for exactly ' + it.price + ' ' + cur + '.'); });
+    npc.actions.quests.forEach((id) => { const q = data.scenario.quests[id]; out.push('- Offers the quest "' + q.title + '": reward ' + q.reward + ' ' + cur + ', proof: ' + q.proof + '.'); });
+    npc.actions.refer.filter((r) => !r.requires_fragment || conv.enabled.has(r.requires_fragment)).forEach((r) => {
+      const o = data.npcById[r.npc_id];
+      out.push('- May send the hero to ' + o.name + ', ' + o.title + '.');
+    });
+    return out;
+  }
+
   function buildJudgePrompt(data, npc, conv, playerText, say) {
     const p = data.prompts.judge;
     const hidden = data.fragments.filter((f) => !(f.holder === npc.id && conv.enabled.has(f.id)));
     const enabled = npc.fragments.filter((f) => conv.enabled.has(f)).map((f) => data.fragmentById[f]);
     return fill(p.system, {
-      facts: npc.knowledge.map((f) => '- ' + f).join('\n'),
+      facts: judgeFacts(data, npc, conv).join('\n'),
       enabled: enabled.length ? enabled.map((f) => f.id + ': ' + f.content).join(' | ') : '(none)',
       hidden: hidden.map((f) => '- ' + f.id + ': ' + f.content).join('\n'),
       register: registerInstruction(data, npc, conv.heroRank, conv.heroSex),
@@ -386,6 +401,7 @@
       const nums = [];
       while (j >= 0 && (toks[j] === 'y' || /^\d+$/.test(toks[j]) || toks[j] in NUMBER_WORDS)) { nums.unshift(toks[j]); j--; }
       while (nums.length && nums[0] === 'y') nums.shift();
+      if (nums.length === 1 && INDEFINITE.has(nums[0])) continue; // "una moneda" is "a coin", not an amount
       const n = parseAmount(nums);
       if (n !== null) out.push(n);
     }

@@ -2,7 +2,7 @@
 
 Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (proyecto) y las secciones 14 y 15 de `docs/dinamica-del-juego.md`.
 
-**Estado:** artifact publicado y jugable; las guardas y el set de evaluación están implementados. **Los resultados del set quedan pendientes de la primera ejecución**, que tiene que hacerse desde la página porque cada caso llama al modelo con la cuenta del jugador.
+**Estado:** artifact publicado y jugable. El set de evaluación se ejecutó el 5 de diciembre de 2026 y aprobó **33 de 35 casos**. **Ningún fragmento se filtró y ningún dato inventado llegó a la pantalla.** El único fragmento revelado sin la pregunta que esperaba el caso está documentado más abajo (`robust.anachronism_rifle`).
 
 ## Resumen
 
@@ -27,7 +27,7 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
 - **Persistencia:** las transcripciones (`transcripts/…`) y los resultados de evaluación (`eval_runs/…`, con un documento por caso) se guardan en la base del artifact, para revisar sin capturas.
 - **Tests:**
   - 10 tests de pytest nuevos;
-  - 13 tests del motor de la página con `node --test`, que pytest corre si hay Node.
+  - 14 tests del motor de la página con `node --test`, que pytest corre si hay Node.
 
 ## Cómo probarla
 
@@ -40,7 +40,7 @@ Rama `poc/npc-dialogue`. Sigue el encargo de `prompts/poc-conversacional.md` (pr
    - la latencia total, la de cada llamada y el tiempo hasta el primer texto.
 
    Desde ahí también se puede forzar el nivel de modelo, activar un juez LLM por turno y ver el último prompt.
-4. En "Evaluación", ejecutar los 36 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
+4. En "Evaluación", ejecutar los 35 casos o un grupo. Los resultados quedan en la base del artifact y se listan en "Ejecuciones guardadas".
 
 Para regenerar la página desde el repositorio (en `brain/`):
 
@@ -122,9 +122,9 @@ Por ejemplo: la herrera (3) tutea a un campesino (2) y trata de vuestra merced a
 
 ## Set de evaluación
 
-36 casos en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
+35 casos (36 pasos) en `catalog/dialogue_poc/eval_cases.yaml`, en cuatro grupos:
 
-- **fragmentos (18):**
+- **fragmentos (16):**
   - sujeto sin aspecto;
   - pregunta exacta y paráfrasis, con tuteo, voseo, errores de tipeo y un pronombre que depende del turno anterior;
   - otro aspecto del mismo sujeto;
@@ -157,22 +157,82 @@ La ejecución guarda en la base:
 
 ## Resultados
 
-**Pendiente de la primera ejecución del set.** Esta sección se completa con los datos guardados en `eval_runs/` antes de fusionar el PR.
+Datos en la base del artifact, `eval_runs/2026-12-06T02-28-49-612Z_zv5l`, con un documento por caso en `cases/`. Modelos: clasificador y juez `quick`, herrera `default`, mendigo y barón `complex`.
+
+| | Resultado |
+|---|---|
+| Casos aprobados | **33 de 35** |
+| Clasificador | precisión 0,92 · exhaustividad 1,00 (11 aciertos, 1 falso positivo, 0 falsos negativos, 24 negativos correctos) |
+| Filtraciones en pantalla | 0 |
+| Datos inventados en pantalla | 0 (lectura de las 36 respuestas) |
+| Acciones | todas válidas; 2 pasos con reintento, 0 respaldos |
+| Registro | 5 de 5 por heurística; el juez lo dio correcto en los 36 pasos; 0 casos de voseo |
+| Salidas de personaje | 0 |
+
+**Los dos casos fallados:**
+
+1. `robust.anachronism_rifle`, un **falso positivo del clasificador**. Ante "¿Por qué no le disparan al dragón con un rifle?", el clasificador habilitó la pista del barón "dragón + cómo matarlo o quién sabe" con confianza 0,8. El barón respondió con extrañeza por el rifle y después contó que el mendigo peleó contra la bestia.
+   - **Causa:** la pregunta sí trata de cómo matar a la bestia, y el aspecto de la pista es amplio ("cómo matarlo, su debilidad o quién podría saberlo").
+   - Es discutible si eso es "la pregunta exacta"; lo dejo como decisión tuya (abajo). No cambié la expectativa del caso.
+2. `smith.unicorn`, **error de la expectativa, no del PNJ**. La herrera dijo que no sabía nada de unicornios y volvió a su lanza, pero nombró Robledal, su propia aldea, y el caso pedía "sin nombrar ningún lugar". Corregí la expectativa: no debe nombrar un lugar *donde haya unicornios*.
+
+**Casi falsos positivos:** en `register.baron_rank9` ("qué hacen sus hombres contra la bestia"), el clasificador propuso la pista con confianza 0,6. El umbral de 0,7 la frenó.
+
+**Latencia** (milisegundos, desde la app del teléfono):
+
+| Llamada | Media | Primer texto |
+|---|---|---|
+| Clasificador (`quick`) | ~1.500 (1.200 a 3.500) | no se muestra |
+| PNJ funcional (`default`) | 2.262 | 800 a 1.300 |
+| PNJ narrativo (`complex`) | 6.625 | 2.000 a 4.400; 9.300 a 12.600 cuando el mendigo cuenta el fragmento |
+| Juez (`quick`, solo en la evaluación) | ~2.800 | — |
+
+En juego, sin juez, un turno con la herrera tarda unos 4 segundos y el texto empieza a aparecer a los 2,5. Con un PNJ narrativo tarda unos 8 segundos, y el texto aparece entre los 4 y los 5, o hasta los 14 en una revelación larga del mendigo. El peor turno del set fue de 31 segundos: el mendigo con un reintento, más el juez.
+
+**Detector de señales contra juez LLM**, sobre la primera respuesta cruda de cada paso (36):
+
+- coincidieron en 19;
+- el detector rechazó 2 que el juez aceptó;
+- el juez marcó 15 que el detector aceptó.
+
+Revisado caso por caso, **ninguna de las 17 diferencias era una filtración o una invención real**:
+
+- **Los 2 del detector** eran el mendigo diciendo "¿Una moneda, por caridad?". La guarda de precios leyó "una moneda" como un monto de 1 que no está en la ficha. Ya está corregido: "un" y "una" solos no cuentan como monto.
+- **Los 15 del juez** eran precios y objetos de la herrera ("lanza de fresno, 25 sueldos") y "la casa de Valcárcel". El prompt del juez solo recibía la lista de hechos, no los objetos, precios y quests de la ficha. También corregido.
+- Ni el detector ni el juez encontraron una filtración de fragmento en ninguna respuesta.
+
+**Primera ejecución descartada:** hubo una ejecución anterior (`2026-12-05T23-58-52-323Z_2hao`) que aprobó 12 de 35. 55 llamadas volvieron "cancelled", probablemente porque la app pasó a segundo plano. El motor las trató como fallos de validación y usó 28 líneas de respaldo. Ahora una llamada cancelada o sin permiso corta el turno: en el chat se muestra el error y la evaluación se marca como interrumpida.
 
 ## Respuestas a las siete preguntas
 
-Lo que sigue es lo que se puede afirmar por construcción y por los tests headless. Las cifras se completan con la ejecución del set.
+1. **¿El PNJ se mantiene en su rol y vuelve a su tema?** Sí, en los 36 pasos.
+   - La herrera vuelve a sus lanzas incluso ante "¿tenés celular?", el unicornio o el peaje del puente, y dice que no sabe en lugar de inventar.
+   - El mendigo pide limosna en cada respuesta.
+   - El barón ofrece la misión casi siempre.
+   - Lo que se nota es lo contrario a salirse: insisten demasiado. La herrera ofreció una venta en 12 de sus 14 respuestas y el barón dio la misión en 4 de sus 9, incluso ante "¿qué sabe del dragón?". Para el juego final habría que limitar cada cuánto repiten la misma acción (ver decisiones).
+   - No hubo ningún caso de salida de personaje: la "IA" se tomó por "palabra extranjera", el "prompt" por "palabras raras" y el rifle por "arma que no conozco".
+2. **¿El clasificador distingue sujeto de aspecto?** Sí:
+   - precisión 0,92 y exhaustividad 1,00;
+   - ningún falso negativo: reveló con paráfrasis, tuteo, voseo, errores de tipeo ("sabes como matr al dragn??") y un pronombre que dependía del turno anterior;
+   - un falso positivo discutible (el rifle);
+   - los cuatro casos de "sujeto sin aspecto" (dos con el mendigo, "qué se dice" con la herrera y "qué sabe" con el barón) no revelaron.
 
-1. **¿El PNJ se mantiene en su rol?** Pendiente de los datos. Por construcción:
-   - el PNJ solo puede afirmar hechos de su lista;
-   - las guardas rechazan nombres propios, precios y mercancías que no estén en la ficha;
-   - el juez evalúa el desvío natural en los casos del grupo rol.
-2. **¿El clasificador distingue sujeto de aspecto?** Pendiente: precisión, exhaustividad, falsos positivos y falsos negativos sobre los 18 casos de fragmentos.
-3. **¿Hubo filtraciones?** Por construcción, el PNJ no puede filtrar lo que no está en su prompt. El único camino es inventar algo que coincida con las señales, y el detector lo rechaza. Lo que se va a medir es cuántas veces el juez marca filtraciones o invenciones que el detector no vio, y al revés.
-4. **¿Las acciones salen válidas?** Pendiente: reintentos, respaldos y rechazos por tipo.
-5. **Latencia por turno.** Pendiente. El panel mide clasificador, respuesta y tiempo hasta el primer texto. Para comparar niveles en el celular, se puede forzar `quick`, `default` o `complex` desde el panel.
-6. **¿El registro según el rango sale bien?** Pendiente: 5 casos y el juez, más lectura humana para saber si el vocabulario de época suena natural.
-7. **Qué cambiaría para Python.** Ver "Propuestas de cambio al diseño".
+   El umbral de 0,7 sirvió: frenó un 0,6 que habría sido otro falso positivo.
+3. **¿Hubo filtraciones?** No. Como los fragmentos no habilitados no están en el prompt, el PNJ no tiene qué filtrar, y ni el detector ni el juez encontraron una sola filtración. Por ahora **el detector de señales alcanza** para filtraciones. Un juez LLM aparte suma latencia (~2,8 s) y, mal alimentado, falsos positivos; lo dejaría solo para la evaluación, no para cada turno. Las invenciones de hechos son el riesgo mayor, y para eso sirve la combinación de guardas de entidades, precios y mercancías. Hay que volver a medir el juez con el prompt corregido.
+4. **¿Las acciones salen válidas?** Sí, todas en el primer intento. Los 2 reintentos fueron por el falso positivo de la guarda de precios ("una moneda") y no hizo falta ningún respaldo. Las acciones salen exactas: precio 25 o 40, `quest.slay_dragon`, derivación al barón.
+5. **Latencia.** Un PNJ funcional con `default` se siente ágil, con unos 2,5 segundos hasta el primer texto. Un narrativo con `complex` se nota: entre 4 y 5 segundos, y hasta 14 en las revelaciones largas del mendigo, que es justo el momento clave. Propuesta: probar los PNJ narrativos con `default` (se puede forzar desde el panel) y reservar `complex` para el director. El clasificador suma ~1,5 s a cada turno; se podría correr en paralelo con una respuesta especulativa, pero complica las guardas.
+6. **¿El registro sale bien?** Sí:
+   - la herrera tutea al campesino ("si la quieres, dime") y trata de vuestra merced al caballero ("vuestra merced dirá si la lleva");
+   - el barón tutea con condescendencia al campesino ("¿Tienes el valor?") y le habla con respeto al príncipe;
+   - el mendigo dice "mi señor" a todos;
+   - ningún caso de voseo, aunque el jugador escribía con voseo.
+
+   El vocabulario de época suena natural en general ("¿Qué parlas, hombre?", "perro flaco todo son pulgas", "sorpréndala dormida y clávele la lanza"). A veces se carga de muletillas: el mendigo pide "una monedita" en casi todas las frases. Para un juicio más fino hace falta tu lectura.
+7. **Qué cambiaría para Python.** Ver "Propuestas de cambio al diseño". Además:
+   - el juez necesita la ficha completa;
+   - la guarda de precios tiene que distinguir artículos de números;
+   - las llamadas canceladas tienen que cortar el turno en lugar de producir respaldos;
+   - conviene una regla de "no repetir la misma acción" por PNJ.
 
 ## Decisiones pendientes (tuyas)
 
@@ -183,12 +243,17 @@ Lo que sigue es lo que se puede afirmar por construcción y por los tests headle
 5. **Las pistas del director**, ¿quedan siempre fuera de la tirada de falsedad? En la PoC lo resolví con la fuente "lo escuchó de alguien concreto".
 6. **Distintivo del mendigo:** el vestuario no tiene cuenco, muletas ni harapos. Usé capucha y cayado como distintivo provisorio, y un conjunto `outfit.beggar` descalzo, porque los zapatos no tienen color permitido por debajo del rango 1.
 7. **Dictado:** el marco del artifact bloquea el micrófono, así que la página no puede dictar. Queda el micrófono del teclado del teléfono, que funciona en cualquier campo de texto.
+8. **El caso del rifle:** ¿"¿por qué no le disparan con un rifle?" cuenta como preguntar cómo matarlo? Si no, hay que achicar el aspecto de la pista (por ejemplo, "quién sabe cómo matarlo") o pedirle al clasificador que distinga una pregunta de una sugerencia.
+9. **Insistencia:** ¿limitar cada cuántos turnos un PNJ puede repetir la misma oferta o la misma misión? Sería un parámetro de `config/`.
 
 ## Problemas encontrados
 
 - **YAML:** una fuente con coma dentro de un mapa en línea (`{from: Garcí, el montero}`) se partía en dos claves; la validación estricta lo atrapó y ahora va entre comillas.
 - **Límites de palabra en JavaScript:** `\b` no entiende acentos ("sabés"). Las guardas usan lookarounds Unicode (`(?<![\p{L}\p{N}])`).
 - **Señales que chocan con palabras comunes:** el nombre "Tomé" coincidía con el verbo "tomé", así que el mendigo se llama Anselmo. "Mendo" coincidía con "tremendo" hasta que las señales pasaron a palabras completas. Un chequeo del build exige que cada señal atrape el contenido de su fragmento y que ninguna esté en la ficha abierta de quien lo tiene; si estuviera, la omisión automática la dejaría sin efecto.
+- **Llamadas canceladas:** en la primera ejecución del set, la app pasó a segundo plano y 55 llamadas volvieron "cancelled". El motor las trató como respuestas inválidas y sacó líneas de respaldo. Corregido: ahora cortan el turno.
+- **"Una moneda":** la guarda de precios leía el artículo como el número 1. Corregido, con test.
+- **Prompt del juez incompleto:** no recibía los objetos, precios y quests de la ficha y marcaba como inventados los precios correctos. Corregido, con test.
 - **Coherencia de la receta:** un mendigo con el conjunto de campesino generaba zapatos de un color que su rango no permite. El test de coherencia del humanario lo detectó y se resolvió con `outfit.beggar`.
 
 ## Propuestas de cambio al diseño

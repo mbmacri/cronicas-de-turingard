@@ -6,6 +6,10 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = () => performance.now();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Call errors that end the turn (the app was closed or backgrounded, consent withdrawn):
+  // in the first evaluation run they turned into 28 fallback lines and 23 false failures.
+  const TERMINAL_CALL_CODES = new Set(['cancelled', 'not_granted', 'capability_disabled', 'capability_removed', 'revoked']);
+  const isAbort = (e) => e && (e.name === 'AbortError' || TERMINAL_CALL_CODES.has(e.code));
 
   let D = null; // indexed scenario data
   const S = {
@@ -58,7 +62,7 @@
         cr.ms = r.ms; cr.raw = r.text;
         const v = E.validateClassifier(D, E.parseJsonLoose(r.text), cp.topicIds);
         if (v.ok) { Object.assign(cr, v.value); enabledNow = v.enabled; } else cr.errors = v.errors;
-      } catch (e) { if (e && e.name === 'AbortError') throw e; cr.errors = [String((e && e.message) || e)]; }
+      } catch (e) { if (isAbort(e)) throw e; cr.errors = [String((e && e.message) || e)]; }
       cr.enabled = enabledNow;
       rec.classifier = cr;
       if (enabledNow) c.enabled.add(enabledNow);
@@ -92,8 +96,9 @@
           if (v.ok) accepted = v.reply; else att.errors = v.errors;
         }
       } catch (e) {
-        if (e && e.name === 'AbortError') throw e;
+        if (isAbort(e)) throw e;
         att.errors.push({ code: 'call', detail: (e && (e.code || e.message)) || String(e), note: 'call failed' });
+        if (e && TERMINAL_CALL_CODES.has(e.code)) throw e; // the view lost the model: stop, do not fake a turn
         if (e && e.code === 'rate_limited') await sleep(2500);
       }
       att.accepted = !!accepted;
@@ -132,7 +137,7 @@
         const jr = await callModel(E.buildJudgePrompt(D, npc, c, playerText, first.parsed.say), D.config.model_tiers.judge, null, o.signal);
         rec.judge = Object.assign({ ms: jr.ms }, E.parseJsonLoose(jr.text));
         rec.judge.detector_rejected = first.errors.some((x) => ['leak', 'entity', 'price', 'goods', 'meta'].includes(x.code));
-      } catch (e) { if (e && e.name === 'AbortError') throw e; rec.judge = { error: String((e && e.message) || e) }; }
+      } catch (e) { if (isAbort(e)) throw e; rec.judge = { error: String((e && e.message) || e) }; }
     }
     rec.ms = Math.round(now() - tStart);
     rec.npcMs = rec.attempts.reduce((s, x) => s + (x.ms || 0), 0);
@@ -351,7 +356,7 @@
           const jr = await callModel(E.buildEvalJudgePrompt(D, step.expect.judge, step.say, rec.final.say), D.config.model_tiers.judge, null, signal);
           const j = E.parseJsonLoose(jr.text);
           checks.push({ name: 'judge', pass: j.pass === true, detail: String(j.reason || '') });
-        } catch (e) { if (e && e.name === 'AbortError') throw e; checks.push({ name: 'judge', pass: false, detail: 'judge error: ' + ((e && e.message) || e) }); }
+        } catch (e) { if (isAbort(e)) throw e; checks.push({ name: 'judge', pass: false, detail: 'judge error: ' + ((e && e.message) || e) }); }
       }
       journalKept = S.journal;
       const pass = checks.every((x) => x.pass);
@@ -412,7 +417,7 @@
         renderEval();
         let res;
         try { res = await runCase(cases[i], S.evalAbort.signal); } catch (e) {
-          if (e && e.name === 'AbortError') break;
+          if (isAbort(e)) { S.evalResults.interrupted = String(e.code || e.name); break; }
           res = { id: cases[i].id, group: cases[i].group, pass: false, error: String((e && (e.message || e.code)) || e), steps: [] };
         }
         S.evalResults.results.push(res);
@@ -422,7 +427,7 @@
     } finally {
       const rs = S.evalResults.results;
       const m = metrics(rs.filter((r) => r.steps.length));
-      const done = Object.assign({}, head, { status: rs.length === cases.length ? 'done' : 'stopped', finishedAt: new Date().toISOString(), done: rs.length, passed: rs.filter((r) => r.pass).length, failed: rs.filter((r) => !r.pass).map((r) => r.id), metrics: m });
+      const done = Object.assign({}, head, { status: rs.length === cases.length ? 'done' : 'stopped', interrupted: S.evalResults.interrupted || null, finishedAt: new Date().toISOString(), done: rs.length, passed: rs.filter((r) => r.pass).length, failed: rs.filter((r) => !r.pass).map((r) => r.id), metrics: m });
       S.evalResults.summary = done;
       await queueWrite('eval_runs/' + runId, done);
       S.journal = savedJournal;
