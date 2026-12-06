@@ -304,8 +304,16 @@ docs/           diseño y arquitectura (fuente de verdad)
   - las proporciones distintas entre versiones (el estilizado tiene la cabeza grande) pueden hacer que la jugabilidad dependa de medidas de la malla; por eso todo se mide sobre el esqueleto;
   - los escenarios y la iluminación también tendrán su versión realista, con su propio presupuesto de rendimiento.
 
+### 18. Contenido modular: paquetes y piezas (propuesta del 6 de diciembre de 2026)
+
+- **Requisito:** cada criatura, humano, objeto o arma se encapsula en un directorio con formato fijo y todo lo necesario. Agregar contenido nuevo (por ejemplo, un dragón de tres cabezas) no debe requerir cambiar la lógica del juego: el generador lo ubica con la probabilidad adecuada y la IA lo incluye en la historia cuando corresponde.
+- **Propuesta:** cada cosa del juego es una **pieza** (un directorio con una **faceta** por subsistema: reglas, aparición, combate, comportamiento, narrativa, modelo, textos) y las piezas se agrupan en **paquetes**. El juego base es el paquete `core`. Al iniciar, el cerebro arma un **registro** validado con los paquetes activos.
+- **Datos primero:** casi todo se arma con datos y bibliotecas de comportamientos y ataques. Lo que no entra se programa dentro de la pieza contra una API de plugins versionada (Python en el cerebro, GDScript en el cliente), con paridad headless obligatoria.
+- Detalle completo, ejemplo y decisiones pendientes en `docs/contenido-modular.md`. Si se aprueba, reemplaza la organización por tipo de archivo de `catalog/` (sección 14) por `content/<paquete>/<tipo>/<id>/`, y conviene hacerlo antes de T13 (cargador de catálogo).
+
 ## Pendientes
 
+- Contenido modular: aprobar las decisiones de `docs/contenido-modular.md` (sección 13), PoC con un huargo de dos cabezas y migración de `catalog/` (sección 18).
 - Detalle de los mensajes del protocolo (lista completa de eventos, solicitudes, comandos y sus campos).
 - PoC de combate: validar el intercambio de eventos entre Godot y Python y el combate abstracto en modo headless.
 - PoC de ríos continuos entre regiones.

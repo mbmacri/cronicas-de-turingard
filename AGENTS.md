@@ -16,6 +16,7 @@ Design documents (in Spanish) are the source of truth:
 - `docs/lore-del-mundo.md` — world name and lore.
 - `docs/bestiario.md` — bestiary and third-party asset licensing policy.
 - `docs/humanario.md` — NPC profiles (ranks and trades) and NPC visual variety.
+- `docs/contenido-modular.md` — content packs and entries (proposal, pending approval).
 
 If code and docs disagree, ask before changing the design.
 
