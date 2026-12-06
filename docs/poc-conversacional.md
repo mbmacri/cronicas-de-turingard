@@ -67,7 +67,7 @@ Un hilo conductor corto: un dragón vacía de ganado la comarca de Robledal (bes
 
 ## Arquitectura de cada turno
 
-1. **Clasificador** (modelo `quick`). Recibe la frase del jugador, los dos últimos turnos y solo los temas (sujeto + aspecto) de los fragmentos del PNJ que aún no se habilitaron, nunca su contenido. Devuelve `{fragment_id, confidence, reason}`. El motor valida el JSON y habilita el fragmento si la confianza supera el umbral (0,7 en la configuración). Un fragmento habilitado sigue habilitado durante toda la conversación.
+1. **Clasificador** (modelo `quick`). Recibe la frase del jugador, los dos últimos turnos y solo los temas (sujeto + aspecto) de los fragmentos del PNJ que aún no se habilitaron, nunca su contenido. Devuelve `{fragment_id, confidence, reason}`. El motor valida el JSON y habilita el fragmento si la confianza supera el umbral (0,7 en la configuración). Un fragmento habilitado sigue habilitado también en las conversaciones siguientes con el mismo PNJ (decidido el 6 de diciembre).
 2. **Prompt del PNJ**, armado por el motor con la misma estructura en cada turno:
    - reglas del mundo;
    - ficha: identidad, apariencia de la receta, rol, objetivo y actitud;
