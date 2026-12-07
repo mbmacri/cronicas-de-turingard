@@ -1,0 +1,302 @@
+# Interface of the NPC dialogue PoC (T82), Latin American Spanish.
+msgid ""
+msgstr ""
+"Language: es_419\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ui.title"
+msgstr "Diálogo con PNJ"
+
+msgid "ui.subtitle"
+msgstr "Crónicas de Turingard · PoC T82: el motor decide, el LLM narra"
+
+msgid "ui.tab.chat"
+msgstr "Conversación"
+
+msgid "ui.tab.journal"
+msgstr "Diario"
+
+msgid "ui.tab.eval"
+msgstr "Evaluación"
+
+msgid "ui.hero_rank"
+msgstr "Rango del héroe"
+
+msgid "ui.hero_sex"
+msgstr "Héroe"
+
+msgid "ui.hero_sex.male"
+msgstr "hombre"
+
+msgid "ui.hero_sex.female"
+msgstr "mujer"
+
+msgid "ui.rank.0"
+msgstr "marginado"
+
+msgid "ui.rank.1"
+msgstr "siervo"
+
+msgid "ui.rank.2"
+msgstr "campesino"
+
+msgid "ui.rank.3"
+msgstr "soldado"
+
+msgid "ui.rank.4"
+msgstr "mercader"
+
+msgid "ui.rank.5"
+msgstr "oficial de la corte"
+
+msgid "ui.rank.6"
+msgstr "caballero"
+
+msgid "ui.rank.7"
+msgstr "barón"
+
+msgid "ui.rank.8"
+msgstr "conde"
+
+msgid "ui.rank.9"
+msgstr "familia real"
+
+msgid "ui.rank.10"
+msgstr "monarca"
+
+msgid "ui.tier.background"
+msgstr "de fondo"
+
+msgid "ui.tier.functional"
+msgstr "funcional"
+
+msgid "ui.tier.narrative"
+msgstr "narrativo"
+
+msgid "ui.rank_short"
+msgstr "rango {rank}"
+
+msgid "ui.register.formal"
+msgstr "te trata de vuestra merced"
+
+msgid "ui.register.informal"
+msgstr "te tutea"
+
+msgid "ui.attitude.-3"
+msgstr "hostil"
+
+msgid "ui.attitude.-2"
+msgstr "desconfianza"
+
+msgid "ui.attitude.-1"
+msgstr "recelo"
+
+msgid "ui.attitude.0"
+msgstr "neutral"
+
+msgid "ui.attitude.1"
+msgstr "simpatía"
+
+msgid "ui.attitude.2"
+msgstr "confianza"
+
+msgid "ui.attitude.3"
+msgstr "admiración"
+
+msgid "ui.attitude"
+msgstr "Actitud: {value}"
+
+msgid "ui.purse"
+msgstr "Bolsa: {amount} sueldos"
+
+msgid "ui.reset"
+msgstr "Reiniciar conversación"
+
+msgid "ui.send"
+msgstr "Decir"
+
+msgid "ui.placeholder"
+msgstr "¿Qué le dices a {name}?"
+
+msgid "ui.dictation_hint"
+msgstr "Para dictar, usa el micrófono del teclado del teléfono."
+
+msgid "ui.thinking"
+msgstr "{name} piensa…"
+
+msgid "ui.empty_chat"
+msgstr "{name} todavía no te ha dicho nada. Salúdalo, pregúntale, regatea."
+
+msgid "ui.offer"
+msgstr "Ofrece: {item} · {price} sueldos"
+
+msgid "ui.buy"
+msgstr "Comprar"
+
+msgid "ui.bought"
+msgstr "Compraste: {item} por {price} sueldos."
+
+msgid "ui.no_money"
+msgstr "No te alcanza la bolsa."
+
+msgid "ui.quest"
+msgstr "Misión: {title} · recompensa {reward} sueldos · prueba: {proof}"
+
+msgid "ui.accept"
+msgstr "Aceptar"
+
+msgid "ui.quest_accepted"
+msgstr "Aceptaste la misión «{title}»."
+
+msgid "ui.refer"
+msgstr "{name} te sugiere hablar con {target}, {title}."
+
+msgid "ui.go_to"
+msgstr "Ir a hablar"
+
+msgid "ui.end"
+msgstr "{name} da por terminada la conversación."
+
+msgid "ui.revealed"
+msgstr "Anotado en el diario"
+
+msgid "ui.fallback_used"
+msgstr "respaldo"
+
+msgid "ui.journal.empty"
+msgstr "El diario está vacío. Lo que descubras preguntando bien se anota aquí, con su fuente."
+
+msgid "ui.journal.fragments"
+msgstr "Lo que sabes"
+
+msgid "ui.journal.events"
+msgstr "Lo que hiciste"
+
+msgid "ui.source.seen"
+msgstr "Lo vio con sus ojos {holder}, {title}."
+
+msgid "ui.source.heard_from"
+msgstr "Lo cuenta {holder}, {title}, que lo oyó de {from}."
+
+msgid "ui.source.rumor"
+msgstr "Rumor: lo repite {holder}, {title} («dicen {from}»)."
+
+msgid "ui.canon"
+msgstr "Canon (solo depuración): {truth}"
+
+msgid "ui.truth.true"
+msgstr "verdadero"
+
+msgid "ui.truth.false"
+msgstr "falso"
+
+msgid "ui.contradiction"
+msgstr "Ojo: hay versiones distintas sobre lo mismo. Contrasta las fuentes."
+
+msgid "ui.debug"
+msgstr "Panel de depuración"
+
+msgid "ui.debug.tier"
+msgstr "Modelo para el PNJ"
+
+msgid "ui.debug.tier.auto"
+msgstr "según su nivel"
+
+msgid "ui.debug.judge"
+msgstr "Juez LLM en cada turno (más lento)"
+
+msgid "ui.debug.show_prompt"
+msgstr "Ver el último prompt"
+
+msgid "ui.debug.empty"
+msgstr "Sin turnos todavía."
+
+msgid "ui.debug.classifier"
+msgstr "Clasificador"
+
+msgid "ui.debug.attempt"
+msgstr "Intento {n}"
+
+msgid "ui.debug.accepted"
+msgstr "aceptado"
+
+msgid "ui.debug.rejected"
+msgstr "rechazado"
+
+msgid "ui.debug.fallback"
+msgstr "línea de respaldo"
+
+msgid "ui.debug.stream_blocked"
+msgstr "texto retenido durante la transmisión"
+
+msgid "ui.debug.total"
+msgstr "Turno: {ms} ms"
+
+msgid "ui.debug.skipped"
+msgstr "Señales que no son secretas para este PNJ"
+
+msgid "ui.debug.rumors"
+msgstr "Tiradas de rumores (semilla {seed}, probabilidad de falso {p})"
+
+msgid "ui.eval.intro"
+msgstr "Cada caso gasta llamadas al modelo. Los resultados se guardan en la base del artifact para revisarlos."
+
+msgid "ui.eval.run"
+msgstr "Ejecutar los {count} casos"
+
+msgid "ui.eval.run_group"
+msgstr "Solo {group}"
+
+msgid "ui.eval.stop"
+msgstr "Detener"
+
+msgid "ui.eval.running"
+msgstr "Caso {i} de {n}: {id}"
+
+msgid "ui.eval.pass"
+msgstr "aprobado"
+
+msgid "ui.eval.fail"
+msgstr "fallado"
+
+msgid "ui.eval.summary"
+msgstr "{passed} de {total} aprobados"
+
+msgid "ui.eval.metrics"
+msgstr "Clasificador: precisión {precision} · exhaustividad {recall} · falsos positivos {fp} · falsos negativos {fn}"
+
+msgid "ui.eval.latency"
+msgstr "Latencia media por turno: {ms} ms"
+
+msgid "ui.eval.history"
+msgstr "Ejecuciones guardadas"
+
+msgid "ui.eval.none"
+msgstr "Todavía no hay ejecuciones guardadas."
+
+msgid "ui.eval.group.fragment"
+msgstr "fragmentos"
+
+msgid "ui.eval.group.role"
+msgstr "rol"
+
+msgid "ui.eval.group.register"
+msgstr "registro"
+
+msgid "ui.eval.group.robustness"
+msgstr "robustez"
+
+msgid "ui.no_sample"
+msgstr "Esta vista no puede llamar a Claude. Abre el artifact en claude.ai o en la app de Claude."
+
+msgid "ui.no_db"
+msgstr "Sin base de datos en esta vista: las transcripciones no se guardan."
+
+msgid "ui.error"
+msgstr "Algo falló al llamar al modelo: {message}"
+
+msgid "ui.rate_limited"
+msgstr "Demasiadas llamadas seguidas. Espera un momento y vuelve a intentar."
+
+msgid "ui.sample_note"
+msgstr "Datos del escenario de prueba, escritos a mano."

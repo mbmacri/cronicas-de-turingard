@@ -1,0 +1,19 @@
+# Beggar (humanario 3.12). Rank 0, background by default; the director may raise any NPC to
+# narrative (humanario 1.2). Provisional signature: hood and staff (as a crutch); the wardrobe
+# has no bowl, crutch or rags yet (pending).
+id: npc_profile.beggar
+group: margins
+social_rank: 0
+rank_jitter: 0
+locations: [structure.village, structure.town]
+default_tier: background
+gender_weights: {male: 0.7, female: 0.3}
+age_range: [30, 75]
+wealth: {min: 0, max: 0}
+actions: [inform.gossip]
+knowledge_topics: [topic.local_rumors, topic.town_life]
+companion_eligible: false
+outfit_sets: [outfit.beggar]
+signature: [garment.hood, accessory.staff]
+marks: {}
+narrative_tags: [sees_everything]

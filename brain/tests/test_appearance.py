@@ -35,10 +35,19 @@ def _many(data: AppearanceData) -> list[AppearanceRecipe]:
 
 
 def test_catalog_has_the_poc_profiles(data: AppearanceData) -> None:
-    expected = {"free_peasant", "blacksmith", "monk", "town_guard", "count"}
+    # The crowd PoC profiles plus the beggar and the baron of the dialogue PoC (T82).
+    expected = {"free_peasant", "blacksmith", "monk", "town_guard", "count", "beggar", "baron"}
     assert {p.removeprefix("npc_profile.") for p in data.profiles} == expected
     ranks = {p.removeprefix("npc_profile."): v.social_rank for p, v in data.profiles.items()}
-    assert ranks == {"free_peasant": 2, "blacksmith": 3, "monk": 2, "town_guard": 3, "count": 8}
+    assert ranks == {
+        "free_peasant": 2,
+        "blacksmith": 3,
+        "monk": 2,
+        "town_guard": 3,
+        "count": 8,
+        "beggar": 0,
+        "baron": 7,
+    }
 
 
 @pytest.mark.parametrize("profile", ["npc_profile.blacksmith", "npc_profile.count"])

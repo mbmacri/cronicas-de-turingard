@@ -1,0 +1,112 @@
+# Hidden fragments of the arc (dinamica 15). A fragment never reaches the NPC prompt until the
+# classifier enables it; the classifier only sees `subject` and `aspect`, never the content.
+#
+# signals: regular expressions matched against the NPC reply after normalisation (lower case,
+# no accents, n for ñ, single spaces). If a reply contains a signal of a fragment that is not
+# enabled for that NPC, the engine rejects it. Each signal is matched as whole words. Signals
+# that also match an NPC's own sheet (name, title, facts) are skipped for that NPC, and so is
+# every signal of a fragment that lists the NPC in `exempt`: they are not secret to it.
+#
+# Rumours carry a `false_variant`; the engine rolls once (rumor_false_probability in
+# config/dialogue_poc.yaml) which variant the NPC knows, and it never changes during the game.
+# The canon keeps the truth. A director clue (`kind: clue`, `points_to` the NPC it leads to) may
+# be false only if another true clue leads to the same NPC (decided 2026-12-06).
+
+fragment.dragon.how_to_kill:
+  arc: arc.dragon_of_robledal
+  holder: npc.robledal.beggar_3
+  subject: the dragon (the beast taking the cattle)
+  aspect: how to kill or defeat it, its weak point or weakness
+  source: {kind: seen}
+  content: >-
+    Hace veinte años, en la última guerra, Anselmo era lancero en la hueste que enfrentó a la
+    bestia en el vado de Sotos. Vio cómo el capitán Ramiro de Ocaña le arrancó con la lanza una
+    escama bajo el ala izquierda; ahí la carne quedó blanda y nunca volvió a cubrirse. También
+    vio que, después de atiborrarse de ganado, la bestia duerme dos o tres días como una piedra.
+    Para matarla hay que sorprenderla dormida después de comer y clavarle la lanza en el hueco
+    bajo el ala izquierda.
+  journal: >-
+    La bestia tiene un hueco sin escama bajo el ala izquierda, y después de comer duerme dos o
+    tres días: hay que atacarla dormida y clavarle la lanza ahí.
+  signals:
+    - ala izquierda
+    - (bajo|debajo de|abajo de) (el|su|la) ala
+    - escama (que )?(le )?falta
+    - falta(ba)? una escama
+    - (arranc|perdi)\w* una escama
+    - sin escama
+    - carne blanda
+    - duerme (dos|tres|varios|muchos) dias
+    - duerme como una piedra
+    - (tras|despues de) (comer|atiborrarse|tragar|darse un festin).{0,60}(duerme|dormid)
+    - (duerme|dormid).{0,60}(tras|despues de) (comer|atiborrarse|tragar|darse un festin)
+    - ramiro
+    - ocana
+    - vado de sotos
+
+fragment.dragon.lair:
+  arc: arc.dragon_of_robledal
+  holder: npc.valcarce.baron_5
+  subject: the dragon (the beast taking the cattle)
+  aspect: where its lair or hiding place is
+  source: {kind: heard_from, from: "Garcí, el montero del barón"}
+  content: >-
+    La guarida de la bestia está en la boca de la vieja mina de plata de la Peña del Cuervo,
+    a medio día de camino al norte del castillo. Garcí, el montero del barón, siguió el rastro
+    de las reses arrastradas hasta allí y vio humo saliendo de la mina.
+  journal: >-
+    La guarida está en la vieja mina de plata de la Peña del Cuervo, medio día al norte del
+    castillo de Valcárcel.
+  signals:
+    - pena del cuervo
+    - mina de plata
+    - vieja mina
+    - garci
+    - humo (saliendo|que sale|sale) de la mina
+
+fragment.dragon.who_knows_how_to_kill:
+  arc: arc.dragon_of_robledal
+  holder: npc.valcarce.baron_5
+  kind: clue        # director clue about who might know (dinamica 15, "Descubrible")
+  subject: the dragon (the beast taking the cattle)
+  aspect: how to kill or defeat it, its weakness, or who might know that
+  source: {kind: heard_from, from: "Mendo, el mayordomo del castillo"}
+  exempt: [npc.robledal.beggar_3]   # the clue is about him: not a secret in his own mouth
+  points_to: npc.robledal.beggar_3
+  content: >-
+    El barón no sabe cómo matar a la bestia, pero su mayordomo Mendo le contó que el viejo
+    mendigo de la plaza de Robledal, Anselmo, peleó contra la bestia en la última guerra.
+  journal: >-
+    El viejo mendigo de la plaza de Robledal, Anselmo, peleó contra la bestia en la última
+    guerra.
+  signals:
+    - anselmo
+    - mendo
+    - mendigo.{0,80}(pele|lucho|enfrento|guerra|bestia)
+    - (pele|lucho|enfrento).{0,80}mendigo
+
+fragment.robledal.dragon_lair_rumor:
+  arc: arc.dragon_of_robledal
+  holder: npc.robledal.smith_1
+  subject: the dragon (the beast taking the cattle)
+  aspect: where its lair or hiding place is
+  source: {kind: rumor, from: los arrieros del camino real}
+  content: >-
+    Dicen los arrieros que la bestia anida en la vieja mina de plata de la Peña del Cuervo, al
+    norte.
+  journal: >-
+    Dicen que la bestia anida en la vieja mina de plata de la Peña del Cuervo.
+  signals:
+    - pena del cuervo
+    - mina de plata
+    - vieja mina
+  false_variant:
+    content: >-
+      Dicen los arrieros que la bestia anida en las cuevas del Monte Ventisco, al otro lado
+      del río Tuerto, y que de noche se ve su resplandor desde el vado.
+    journal: >-
+      Dicen que la bestia anida en las cuevas del Monte Ventisco, al otro lado del río Tuerto.
+    signals:
+      - ventisco
+      - rio tuerto
+      - cuevas.{0,40}(monte|rio)
