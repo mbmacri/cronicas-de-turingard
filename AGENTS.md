@@ -17,6 +17,7 @@ Design documents (in Spanish) are the source of truth:
 - `docs/bestiario.md` — bestiary and third-party asset licensing policy.
 - `docs/humanario.md` — NPC profiles (ranks and trades) and NPC visual variety.
 - `docs/contenido-modular.md` — content packs and entries (approved 2026-12-06; some points pending).
+- `docs/glosario.md` — technical glossary: the names used in code, data, protocol and docs. Use these terms.
 
 If code and docs disagree, ask before changing the design.
 
