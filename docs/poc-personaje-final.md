@@ -80,7 +80,7 @@ La preparación es determinista:
 | Dónde vive | git | git | almacén (manifiesto en git) |
 | Godot 4.7.1 | OK | OK | OK (importa y renderiza) |
 
-El almacén suma 6,7 MB en 33 archivos (base HD, texturas y modelo). En el visor con render por software va a 10 fps. Con GPU en un teléfono debería ir fluido, pero **falta medirlo en tu celular**.
+El almacén suma 6,7 MB en 33 archivos (base HD, texturas y modelo). En el visor con render por software va a 10 fps. **En el celular del desarrollador va a 28 fps** (medido el 5 de diciembre de 2026): alcanza para revisar el modelo, pero un solo personaje de ~34 mil triángulos ya queda por debajo de 30 fps en un teléfono, así que la versión realista va a necesitar LOD y compresión.
 
 ## Límites del motor y de la PoC
 
@@ -109,4 +109,4 @@ uv run --group assets python -m turingard.tools.assets viewer hero hero_real war
    - fundir la piel por edad en Godot con un `ShaderMaterial` y configurar la piel y el pelo en Forward+;
    - modelar mejor prótesis y armas;
    - LOD y compresión antes de tener muchos personajes.
-3. **Revisar en tu celular** el rendimiento real (fps) del héroe final en el visor.
+3. ~~Revisar en tu celular el rendimiento real (fps) del héroe final en el visor.~~ Hecho: 28 fps (5 de diciembre de 2026).
