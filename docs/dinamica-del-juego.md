@@ -50,7 +50,8 @@ Aventura medieval de fantasía, para un solo jugador, en un mundo infinito gener
 
 - El personaje es **siempre el mismo** durante toda la partida.
 - El héroe es **estrictamente humano**: no lanza hechizos ni aprende magia. Solo puede usar objetos y armas mágicas.
-- **Progresión horizontal:** títulos, aliados, reputación, conocimientos, tierras, objetos; no solo fuerza.
+- **Progresión horizontal:** honores, aliados, reputación, conocimientos, objetos; no solo fuerza.
+- **Honores en lugar de títulos (decidido el 6 de diciembre de 2026):** el héroe no se une a facciones ni recibe títulos ni tierras de ningún reino. Gana **honores** por sus proezas (matar una bestia legendaria, salvar una aldea, recuperar una reliquia), que no dependen de ningún reino y cambian cómo lo ven los PNJ. Términos técnicos `Deed` y `Honor` en el glosario.
 - Las amenazas cambian de naturaleza según las capacidades del héroe, no solo de escala.
 - La fama tiene doble filo: abre puertas y atrae enemigos.
 - Pérdidas reales entre eras: aliados que mueren o cambian de bando, equipo que se pierde.
