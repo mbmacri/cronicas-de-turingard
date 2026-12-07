@@ -327,7 +327,6 @@ Site: Robledal (settlement)
 16. Se aprueban las **siete categorías de espacios abiertos**.
 17. **Los honores los asigna y los nombra la IA**, con sarcasmo y humor, siempre a partir de un `Deed` real. No hay `HonorDef`.
 18. **Los honores solo afectan el trato y la narrativa**, no las dinámicas. Por eso pueden quedar en manos de la IA sin romper la regla de que el motor decide: no hay ninguna consecuencia de juego que decidir.
-
 19. **Sistema 1:** los `Attributes` se calculan, no se guardan; se agregan `Skill` y `Stamina`.
 
 ### Abiertas
