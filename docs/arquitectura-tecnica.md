@@ -311,8 +311,22 @@ docs/           diseño y arquitectura (fuente de verdad)
   - las proporciones distintas entre versiones (el estilizado tiene la cabeza grande) pueden hacer que la jugabilidad dependa de medidas de la malla; por eso todo se mide sobre el esqueleto;
   - los escenarios y la iluminación también tendrán su versión realista, con su propio presupuesto de rendimiento.
 
+### 18. Contenido modular: paquetes y piezas (decidido el 6 de diciembre de 2026)
+
+- **Requisito:** cada criatura, humano, objeto o arma se encapsula en un directorio con formato fijo y todo lo necesario. Agregar contenido nuevo (por ejemplo, un dragón de tres cabezas) no requiere cambiar la lógica del juego: el generador lo ubica con la probabilidad adecuada y la IA lo incluye en la historia cuando corresponde.
+- **Modelo adoptado:** cada cosa del juego es una **pieza** (un directorio con una **faceta** por subsistema: reglas, aparición, combate, comportamiento, narrativa, modelo, textos) y las piezas se agrupan en **paquetes**. El juego base es el paquete `core`. Al iniciar, el cerebro arma un **registro** validado con todos los paquetes presentes.
+- **Decisiones:**
+  - cada elemento tiene un **id único** (`paquete:tipo.id`) y los elementos se referencian por id;
+  - **un solo tipo de pieza:** el código (Python en el cerebro, GDScript en el cliente) es opcional y no cambia cómo se trata la pieza;
+  - **sin permisos ni activación:** si una pieza está presente, se suma al juego;
+  - **dinámicas cerradas:** los paquetes solo definen piezas dentro de las dinámicas predefinidas; no agregan mecánicas, tipos de pieza ni rasgos sobrenaturales;
+  - las **piezas enganchables** definen sus propios puntos de enganche y a qué puntos del portador se asocian.
+- Reemplaza la organización por tipo de archivo de `catalog/` (sección 14) por `content/<paquete>/<tipo>/<id>/`. T13 se redefine como el registro de contenido y la configuración, implementado en etapas.
+- Detalle, ejemplo y pendientes en `docs/contenido-modular.md`.
+
 ## Pendientes
 
+- Contenido modular: pendientes de `docs/contenido-modular.md` (sección 13), PoC con un huargo de dos cabezas y migración de `catalog/` (sección 18).
 - Detalle de los mensajes del protocolo (lista completa de eventos, solicitudes, comandos y sus campos).
 - PoC de combate: validar el intercambio de eventos entre Godot y Python y el combate abstracto en modo headless.
 - PoC de ríos continuos entre regiones.
