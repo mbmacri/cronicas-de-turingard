@@ -80,6 +80,7 @@ Documento de referencia con las decisiones técnicas de **Crónicas de Turingard
 - **Modelo por tarea**, definido en la configuración: NPC narrativos y director con modelos grandes; NPC de fondo, clasificador de fragmentos y resúmenes con modelos chicos.
 - **Modelos locales opcionales:** si la máquina lo permite y hay un servidor local disponible, las tareas livianas lo usan; si no, van al modelo chico del proveedor configurado.
 - **Salida estructurada:** cada respuesta del LLM se valida con esquemas (Pydantic) antes de llegar al motor. El adaptador unifica las diferencias entre las APIs.
+- **Clasificadores externos: Jev descartado (6 de diciembre de 2026).** Se evaluó Jev (TypeSafe), un modelo clasificador no generativo, para el clasificador de fragmentos y otras decisiones cerradas. Se descarta: es propietario y está en acceso anticipado, no tiene versión local (obligaría al jugador a conseguir una segunda clave, en contra de la sección 6) y su soporte de español no está documentado. El clasificador de fragmentos sigue con el modelo chico del proveedor configurado.
 
 ### 8. Determinismo
 
