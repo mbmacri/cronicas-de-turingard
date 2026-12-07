@@ -1,6 +1,6 @@
 # Glosario técnico de Crónicas de Turingard
 
-Documento de referencia con los **términos técnicos** del proyecto: los que se usan en el desarrollo, en el código, en el catálogo, en el protocolo y en las conversaciones con los agentes. Estado: **borrador v0.6** (6 de diciembre de 2026), para iterar. Cuando se apruebe, pasa a `docs/glosario.md` y el resto de los documentos usa estos términos.
+Documento de referencia con los **términos técnicos** del proyecto: los que se usan en el desarrollo, en el código, en el catálogo, en el protocolo y en las conversaciones con los agentes. Estado: **borrador v0.7** (7 de diciembre de 2026), para iterar. Cuando se apruebe, pasa a `docs/glosario.md` y el resto de los documentos usa estos términos.
 
 - **Término técnico:** en inglés, igual que en el código (arquitectura §15). Es el que se usa siempre en el desarrollo, también al conversar en español ("el `SpeciesDef` del lobo").
 - **Coloquial:** cómo se nombra en español dentro del juego y en los textos para el jugador. Es secundario; los nombres de época se definen después, con la dinámica conversacional y los textos del juego. Un guion (—) indica que el término no aparece ante el jugador.
@@ -256,7 +256,9 @@ Site: Robledal (settlement)
 
 | Término técnico | Coloquial | Definición |
 |---|---|---|
-| `Attributes` | atributos | Capacidades del `Hero`. A definir en el sistema de atributos. |
+| `Attributes` | atributos | `strength`, `agility` y `endurance` de todo `Being`, enteros de 0 a 100. **No se guardan: se calculan** a partir de la edad del cuerpo, las heridas y el equipo (en las bestias, desde su `SpeciesDef` más una variación individual). Sistema 1 (decidido el 7 de diciembre de 2026). |
+| `Skill` | pericia | Lo que el `Character` sabe hacer, de 0 a 100 por familia (armas, escudo, montar…). Crece con el uso (sistema 7) y es lo único de sus capacidades que se guarda. La edad del cuerpo le pone tope. |
+| `Stamina` | aguante | Reserva de corto plazo que se gasta al golpear, esquivar, bloquear y correr, y vuelve en segundos. Su máximo sale de `endurance` y baja con la sobrecarga. |
 | `LifeStage` | — | `youth`, `maturity`, `old_age`. |
 | `Wound` | herida | Daño duradero por una derrota, con `severity`: `minor`, `grave`, `permanent`. |
 | `Cure` | cura | `Item` o servicio que repara una `Wound`, de a una por vez. |
@@ -325,6 +327,8 @@ Site: Robledal (settlement)
 16. Se aprueban las **siete categorías de espacios abiertos**.
 17. **Los honores los asigna y los nombra la IA**, con sarcasmo y humor, siempre a partir de un `Deed` real. No hay `HonorDef`.
 18. **Los honores solo afectan el trato y la narrativa**, no las dinámicas. Por eso pueden quedar en manos de la IA sin romper la regla de que el motor decide: no hay ninguna consecuencia de juego que decidir.
+
+19. **Sistema 1:** los `Attributes` se calculan, no se guardan; se agregan `Skill` y `Stamina`.
 
 ### Abiertas
 
