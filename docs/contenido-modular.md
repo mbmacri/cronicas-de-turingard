@@ -1,6 +1,6 @@
 # Contenido modular: paquetes y piezas
 
-Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega contenido al juego (criaturas, personajes, objetos, armas, estructuras, biomas) sin tocar su lógica. Complementa `docs/arquitectura-tecnica.md` (secciones 13, 16 y 17), `docs/bestiario.md` y `docs/humanario.md`. Estado: **propuesta** (6 de diciembre de 2026), con las decisiones de la sección 13 pendientes de aprobación, salvo los ids únicos (sección 1.1), ya decididos.
+Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega contenido al juego (criaturas, personajes, objetos, armas, estructuras, biomas) sin tocar su lógica. Complementa `docs/arquitectura-tecnica.md` (secciones 13, 16 y 17), `docs/bestiario.md` y `docs/humanario.md`. Estado: **aprobado en lo principal** (6 de diciembre de 2026). Las decisiones tomadas y las pendientes están en la sección 13.
 
 ## Resumen
 
@@ -8,7 +8,9 @@ Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega conteni
 - **Propuesta:** cada cosa del juego es una **pieza** (un directorio). Las piezas se agrupan en **paquetes**. El juego base es un paquete más, `core`: no hay contenido con trato especial.
 - Cada pieza se divide en **facetas**, un archivo por subsistema que la lee: reglas, aparición en el mundo, combate, comportamiento, narrativa, modelo, textos. Cada subsistema conoce el formato de su faceta y nada más.
 - **El recién llegado se declara solo:** la pieza nueva dice en qué biomas vive, qué come, qué arcos narrativos puede sostener y con qué frecuencia aparece. No se edita ninguna pieza existente.
-- **Datos primero, código solo si hace falta.** La gran mayoría del contenido se arma con datos y una biblioteca de comportamientos y ataques reutilizables. Lo que no entra en esa biblioteca se programa dentro de la pieza (Python para el cerebro, GDScript para Godot) contra una API de plugins chica y versionada.
+- **Datos primero, código opcional.** La gran mayoría del contenido se arma con datos y una biblioteca de comportamientos y ataques reutilizables. Una pieza puede traer código (Python para el cerebro, GDScript para Godot) en los puntos de extensión que ofrece el juego. Una pieza con código es una pieza como cualquier otra: no hay niveles ni tratamiento distinto.
+- **Dinámicas cerradas:** un paquete solo define piezas dentro de las dinámicas que el juego ya tiene. No puede agregar mecánicas nuevas, tipos de pieza ni rasgos sobrenaturales.
+- **Sin permisos ni activación:** si una pieza está presente en las carpetas de contenido, forma parte del juego.
 - Al iniciar, el cerebro arma un **registro de contenido** validado. Una pieza que no cumple su contrato no se carga y el error dice qué falta.
 - Se conservan todas las reglas del proyecto: el motor decide y el LLM narra, todo azar con semilla, textos en `locales/`, licencia por asset y el mismo contrato visual en estilizado y realista.
 
@@ -20,7 +22,7 @@ Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega conteni
 | **Tipo** | Qué clase de pieza es. Fija el esquema y las facetas obligatorias. | `creature`, `npc_profile`, `item` |
 | **Faceta** | Un archivo de la pieza con el aspecto que lee un subsistema. | `spawn.yaml` para el generador del mundo |
 | **Paquete** | Un conjunto de piezas con nombre, versión, dependencias y licencia. | `core` (juego base), `dragones_de_oriente` |
-| **Registro** | El catálogo validado que arma el cerebro al iniciar, con todas las piezas de los paquetes activos. | `registry.get("core:creature.warg")` |
+| **Registro** | El catálogo validado que arma el cerebro al iniciar, con todas las piezas de los paquetes presentes. | `registry.get("core:creature.warg")` |
 
 ### 1.1 Identificadores únicos y referencias (decidido el 6 de diciembre de 2026)
 
@@ -38,10 +40,11 @@ Documento de diseño de **Crónicas de Turingard** sobre cómo se agrega conteni
 1. **El juego base es un paquete.** Todo el contenido de `core` usa el mismo formato y la misma carga que un paquete externo. Si algo de `core` necesita un caso especial, el formato está incompleto y se corrige el formato.
 2. **El recién llegado se declara solo.** Las relaciones se declaran desde la pieza nueva: el dragón dice que vive en `biome.mountains`, no se edita el bioma; el huargo dice que caza `creature.red_deer`, no se edita el ciervo. Los parches a piezas ajenas existen (sección 3.3), pero son la excepción.
 3. **Cada subsistema lee su faceta.** El generador del mundo no sabe de mallas, el cliente no sabe de narrativa y el director no sabe de cajas de impacto. Agregar un subsistema es agregar un tipo de faceta.
-4. **Datos primero.** Una pieza solo con datos es segura, portable y fácil de validar. El código es la salida de emergencia, no el camino normal.
+4. **Datos primero.** Una pieza solo con datos es portable y fácil de validar, así que el código se usa solo cuando los datos no alcanzan. Igual, una pieza con código no se trata distinto (decidido el 6 de diciembre de 2026).
 5. **Las reglas del juego valen también para el contenido externo:** azar con semilla, el motor decide y el LLM narra, magia rara, rasgos sobrenaturales en lista cerrada, textos en `locales/`, licencias permitidas.
 6. **Paridad headless:** todo lo que una pieza agrega al tiempo real (un ataque, un comportamiento) tiene su equivalente abstracto en el cerebro, para que el combate y el jugador simulado funcionen sin Godot.
 7. **Validación automática:** cada tipo trae sus tests de contrato, que se aplican solos a todas sus piezas en la CI y al cargar un paquete.
+8. **Dinámicas cerradas (decidido el 6 de diciembre de 2026).** Los paquetes solo definen piezas dentro de las dinámicas predefinidas del juego. Las dinámicas (combate, heridas, aparición, ecosistema, comercio, rasgos sobrenaturales, tipos de pieza) las define el juego y crecen con su código, no con paquetes.
 
 ## 3. Estructura en disco
 
@@ -64,7 +67,7 @@ content/
     creatures/three_headed_dragon/
 ```
 
-Los paquetes de jugadores o de terceros van en una carpeta de usuario (por ejemplo `~/Turingard/packs/`), fuera del repositorio. La configuración del mundo dice qué paquetes están activos.
+Los paquetes de jugadores o de terceros van en una carpeta de usuario (por ejemplo `~/Turingard/packs/`), fuera del repositorio. No hay lista de activación: todo paquete presente en las carpetas de contenido se carga (decidido el 6 de diciembre de 2026).
 
 ### 3.2 Manifiesto del paquete
 
@@ -77,7 +80,6 @@ requires:
   - { pack: core, version: ">=0.3" }
 license: CC-BY-4.0           # por defecto; cada pieza puede declarar la suya
 authors: ["Nombre del autor"]
-code: false                  # true si alguna pieza trae código (sección 8)
 ```
 
 ### 3.3 Directorio de una pieza
@@ -97,7 +99,7 @@ creatures/three_headed_dragon/
   rig_extension.yaml   cadenas de huesos extra sobre el plan corporal (opcional)
   locales/
     es_419.po          nombre, descripción y textos visibles
-  code/                solo piezas de nivel 2 (sección 8)
+  code/                código opcional (sección 8)
     brain/plugin.py
     client/*.gd
   tests/               tests propios de la pieza (opcional)
@@ -122,7 +124,7 @@ O = obligatoria, o = optativa, — = no aplica.
 | `trait` (rasgo sobrenatural) | O | O | — | o | o | O | — | O | o |
 | `garment`, `hair` y demás vocabulario | O | O | — | — | — | o | O | O | — |
 
-Los tipos son a su vez extensibles por código del juego, no por paquetes: un tipo nuevo implica un subsistema que lo lea.
+Los tipos de pieza y los rasgos sobrenaturales (`trait`) los define solo el juego, en `core` y en su código: un paquete no puede agregar tipos ni rasgos, solo usarlos (dinámicas cerradas, principio 8). Un tipo nuevo implica un subsistema que lo lea.
 
 ## 5. Ejemplo: un dragón de tres cabezas
 
@@ -140,15 +142,15 @@ sources: []                 # modelos externos con su licencia (bestiario, secci
 ```yaml
 # creature.yaml
 body_plan: winged_quadruped
-rig_extension: three_necks          # suma dos cuellos y cabezas al plan corporal
+rig_extension: three_necks          # suma dos cuellos y cabezas al plan corporal (sin huesos nuevos de jugabilidad)
 size: legendary
 rarity: legendary
 temperament: territorial
 diet: carnivore
 prey: [creature.aurochs, domestic.cattle]
-supernatural: [trait.fire_breath]   # solo rasgos registrados
+supernatural: [trait.fire_breath, trait.regeneration]   # solo rasgos que ya existen en el juego
 weaknesses:
-  - { id: weakness.heads_regrow_unless_burned, knowledge: veteran }
+  - { id: weakness.fire_stops_regeneration, knowledge: veteran }   # la misma que la del troll
   - { id: weakness.central_head_controls, knowledge: veteran }
 harvest:
   - { item: part.dragon_heart, uses: [cure.permanent] }
@@ -199,7 +201,7 @@ tree:
 # narrative.yaml
 facts:                              # en inglés, para los prompts; el LLM narra en el idioma del mundo
   - "A dragon with three heads; the central one is the oldest and rules the others."
-  - "Cut heads grow back within days unless the stump is burned."
+  - "Its wounds close on their own, cut heads included, unless burned with fire."
 arc_roles: [external_threat, quest_target]   # papeles que puede tener en un hilo conductor
 narrative_weight: high
 folklore:                           # semillas de rumores: el motor decide cuáles son falsos
@@ -208,17 +210,17 @@ folklore:                           # semillas de rumores: el motor decide cuál
 companions_reactions: [fear, awe]
 ```
 
-Si las cabezas que atacan por separado no se pudieran expresar con la política `heads_independent` de la biblioteca, la pieza traería `code/client/three_heads_controller.gd` y su equivalente abstracto en `code/brain/plugin.py` (sección 8).
+Todo el ejemplo usa dinámicas que ya existen: la regeneración del troll, el aliento del dragón y las partes con vida propia del combate. Si las cabezas que atacan por separado no se pudieran expresar con la política `heads_independent` de la biblioteca, la pieza traería `code/client/three_heads_controller.gd` y su equivalente abstracto en `code/brain/plugin.py` (sección 8). Eso es código dentro de la dinámica de combate, no una dinámica nueva.
 
 ## 6. Cómo usa cada subsistema las piezas
 
 ### 6.1 Carga y registro
 
-1. El cerebro busca los paquetes activos (`core` siempre primero) y lee sus manifiestos.
+1. El cerebro busca todos los paquetes presentes en las carpetas de contenido (`core` siempre primero) y lee sus manifiestos. No hay permisos ni lista de activación.
 2. Resuelve dependencias y versiones. Un paquete con `api` incompatible o una dependencia faltante no se carga.
 3. Valida cada pieza contra el esquema Pydantic de su tipo y corre sus **tests de contrato**: facetas obligatorias, referencias que existen (biomas, presas, rasgos, partes), claves de texto presentes en `es_419`, licencias permitidas, contrato visual (esqueleto, enganches, variantes).
 4. Aplica los parches y arma el **registro**, inmutable durante la partida.
-5. Calcula la **huella del contenido** (hash de los paquetes activos y sus versiones), que se guarda con el mundo (sección 9).
+5. Calcula la **huella del contenido** (hash de los paquetes presentes y sus versiones), que se guarda con el mundo (sección 9).
 
 Dos piezas con el mismo id son un error, salvo que una declare explícitamente que reemplaza a la otra (`replaces: core:creature.dragon`), para mods que cambian una pieza del juego base.
 
@@ -237,7 +239,7 @@ Dos piezas con el mismo id son un error, salvo que una declare explícitamente q
 
 - El combate abstracto se calcula de forma genérica a partir de la faceta `combat` (estadísticas, partes, ataques y el bloque `abstract`), con tiradas con semilla.
 - Las heridas, el botín y el conocimiento de criaturas usan `creature.yaml` (debilidades con su nivel de conocimiento, partes aprovechables).
-- Si la fórmula genérica no alcanza, la pieza puede ajustar la resolución con un hook de Python (sección 8).
+- Si la fórmula genérica no alcanza, la pieza puede ajustarla con código propio en un punto de extensión (sección 8).
 
 ### 6.4 Cliente Godot
 
@@ -246,7 +248,7 @@ Dos piezas con el mismo id son un error, salvo que una declare explícitamente q
 - **Comportamiento:** `behavior.yaml` arma un árbol con la **biblioteca de nodos** del cliente (patrullar, cazar en manada, huir, custodiar la guarida, elegir objetivo, usar ataques). Cada nodo acepta parámetros.
 - **Ataques:** cada ataque parte de una plantilla de la biblioteca (`move.melee_bite`, `move.cone_breath`, `move.charge`, `move.sweep`) con su animación, cajas de impacto sobre huesos y ventanas de preparación, golpe y recuperación. La pieza ajusta los valores.
 - **Partes con vida propia** (cortar una cabeza, romper un ala) son una capacidad genérica del combate, no un caso del dragón.
-- El cerebro le envía al cliente las facetas que necesita (modelo, combate, comportamiento) en el mensaje que hace aparecer a la criatura. El cliente no lee el disco del contenido por su cuenta, salvo los scripts de nivel 2.
+- El cerebro le envía al cliente las facetas que necesita (modelo, combate, comportamiento) en el mensaje que hace aparecer a la criatura. El cliente no lee el disco del contenido por su cuenta, salvo los scripts de las piezas que traen código.
 
 ### 6.5 IA narrativa
 
@@ -262,34 +264,52 @@ Dos piezas con el mismo id son un error, salvo que una declare explícitamente q
 - El generador de assets lee `model/stylized.yaml` y `model/realistic.yaml` desde el registro y produce los `.glb` en el almacén por contenido.
 - Las fuentes y licencias se declaran en `entry.yaml` y en `model/realistic.yaml`. `CREDITS.md`, la pantalla de créditos y el perfil comercial (bestiario, sección 1) se generan recorriendo el registro.
 
+### 6.7 Piezas enganchables (decidido el 6 de diciembre de 2026)
+
+- Toda pieza que se engancha a un personaje o criatura (armas, escudos, herramientas, accesorios) **define sus propios puntos de enganche** y a qué puntos del portador puede asociarse.
+- **Ejemplo:** una espada nueva define su punto de enganche en el pomo y declara que puede engancharse en la mano derecha (`grip_r`), en la mano izquierda (`grip_l`) o en la espalda (`back`) del personaje.
+- Los portadores declaran los suyos (`sockets` del modelo, arquitectura, sección 17). Equipar es unir un punto de la pieza con un punto del portador que ella admite. El cerebro solo dice "espada en `grip_r`"; el cliente hace la unión con la versión visual que corresponda.
+- Una pieza puede tener más de un punto propio (por ejemplo, el pomo para la mano y la vaina para la espalda) y declarar cuál se usa con cada punto del portador.
+- Generaliza lo que ya hace la PoC de enganches (`docs/poc-enganches-equipo.md`): hoy cada objeto tiene un solo punto de agarre en el origen y una lista de `slots`.
+- **Pendiente:** analizar este punto en concreto cuando se trabajen las dinámicas de las armas (cómo se empuña, a una o dos manos, vainas, armas de asta y escudos).
+
+```yaml
+# items/long_sword/item.yaml (ilustrativo)
+attach_points:
+  - { id: pommel_grip, bone: item, position: [0, 0, 0] }
+  - { id: scabbard,    bone: item, position: [0, 0, 0.35] }
+fits:
+  - { socket: grip_r, using: pommel_grip }
+  - { socket: grip_l, using: pommel_grip }
+  - { socket: back,   using: scabbard }
+```
+
 ## 7. Herramientas
 
 - `turingard content new <tipo> <id> [--from core:creature.dragon]`: crea el directorio de una pieza nueva con todas sus facetas, a partir de una plantilla o copiando otra pieza.
 - `turingard content validate <ruta>`: corre el esquema y los tests de contrato de una pieza o de un paquete entero.
 - `turingard content preview <id>`: arma una **ficha en un artifact** para revisar desde el celular, con el modelo en el visor, los ataques, el mapa de aparición para una semilla y un rumor de ejemplo generado con el proveedor configurado.
-- `turingard content list`: muestra los paquetes activos, sus piezas, los parches aplicados y la huella del contenido.
+- `turingard content list`: muestra los paquetes presentes, sus piezas, los parches aplicados y la huella del contenido.
 
-## 8. Piezas con código (nivel 2)
+## 8. Código opcional en las piezas (decidido el 6 de diciembre de 2026)
 
-**Nivel 1 — solo datos:** la gran mayoría. Seguras, se validan por completo y se pueden compartir sin riesgo.
+Hay **un solo tipo de pieza**: el código es opcional y una pieza con código se carga, se valida y se trata igual que una sin código. Se usa cuando los datos y la biblioteca no alcanzan, y siempre **dentro de las dinámicas del juego** (principio 8).
 
-**Nivel 2 — datos más código,** cuando la biblioteca no alcanza:
-
-- **Cerebro (Python):** `code/brain/plugin.py` registra funciones en una **API de plugins** chica y versionada (`turingard.plugin_api`). Lista inicial de puntos de enganche:
+- **Cerebro (Python):** `code/brain/plugin.py` registra funciones en una **API de plugins** chica y versionada (`turingard.plugin_api`). Para no confundirlos con los puntos de enganche de las armas, se llaman **puntos de extensión**. Lista inicial propuesta:
   - `resolve_abstract_combat`: ajustar el combate abstracto de la criatura.
   - `modify_spawn`: condiciones de aparición que no entran en `spawn.yaml`.
-  - `on_harvest`, `on_defeat`, `on_hero_defeated`: consecuencias especiales.
+  - `on_harvest`, `on_defeat`, `on_hero_defeated`: consecuencias especiales dentro de las reglas de botín y heridas.
   - `describe_for_narrative`: hechos dinámicos para el LLM (por ejemplo, cuántas cabezas le quedan al dragón).
   Cada función recibe un generador con semilla y el estado que necesita; no puede usar azar propio, red ni archivos. Las reglas se verifican con tests y revisión: Python no permite aislar el código del todo.
 - **Cliente (GDScript):** `code/client/*.gd` con clases que extienden las bases del cliente (`TuringardBehaviorNode`, `TuringardMove`, `TuringardCreatureController`).
 - **Paridad headless obligatoria:** un comportamiento o ataque propio de Godot necesita su equivalente abstracto en el plugin de Python. Un test lo verifica.
-- **Confianza:** el código de un paquete corre con los mismos permisos que el juego. Los paquetes con `code: true` se activan solo con confirmación explícita del jugador, que ve una advertencia. El contenido de `core` y de los paquetes oficiales se revisa en un PR como el resto del código.
+- **Sin permisos (decidido el 6 de diciembre de 2026):** no hay confirmación ni lista de activación. Si la pieza está presente, se suma al juego, con o sin código. El código de una pieza corre con los mismos permisos que el juego; quien copia un paquete de terceros asume ese riesgo. El contenido de `core` se revisa en un PR como el resto del código.
 - **Distribución del código del cliente:** mientras el juego se ejecuta desde el código fuente, `client/content/` enlaza a `content/`. Si más adelante se distribuyen binarios, los paquetes se exportarían como paquetes de recursos de Godot. Queda para validar en la PoC.
 
 ## 9. Mundos, versiones y paquetes que cambian
 
-- **Cada mundo guarda su contenido:** la lista de paquetes activos, sus versiones y la huella del contenido, junto con la semilla y la versión del generador (arquitectura, sección 8).
-- **Agregar un paquete a un mundo en curso:** sus piezas entran **a partir de la próxima era**. El salto de tiempo lo justifica en la historia ("dicen que llegó del este una bestia nunca vista") y evita que lugares ya visitados cambien de repente. Las tablas de aparición dependen de la era.
+- **Cada mundo guarda su contenido:** la lista de paquetes presentes al crearlo, sus versiones y la huella del contenido, junto con la semilla y la versión del generador (arquitectura, sección 8).
+- **Agregar un paquete a un mundo en curso:** como no hay activación, toda pieza presente se suma al juego. **Pendiente decidir el momento:** al cargar la partida o a partir de la próxima era. La propuesta es la próxima era: el salto de tiempo lo justifica en la historia ("dicen que llegó del este una bestia nunca vista") y evita que lugares ya visitados cambien de repente.
 - **Quitar un paquete:** el mundo no se abre sin él, salvo que el jugador confirme retirarlo. En ese caso, las criaturas de ese paquete dejan de aparecer, los objetos del inventario pasan a ser restos sin efecto y lo que ya está en el canon queda como leyenda.
 - **Actualizar un paquete:** si cambia la versión menor, se aplica al cargar. Si cambia la mayor, rige lo mismo que para agregar uno: entra con la próxima era.
 - **Formato versionado:** `api` en el manifiesto. Un cambio incompatible en el formato de las piezas sube la versión y trae una herramienta de migración.
@@ -308,10 +328,10 @@ El catálogo actual está ordenado por tipo de archivo (`catalog/creatures/warg.
 
 Validar el diseño de punta a punta **sin tocar el código del juego después de la migración**:
 
-1. Migrar el huargo a una pieza de `core` (nivel 1).
-2. Crear un paquete de ejemplo, `examples/`, con una criatura de nivel 2: un **huargo de dos cabezas**. Usa el esqueleto cuadrúpedo existente más una extensión de esqueleto, partes con vida propia, un comportamiento propio en GDScript y su equivalente abstracto en Python. Es más chico que el dragón y prueba lo mismo.
+1. Migrar el huargo a una pieza de `core`, solo con datos.
+2. Crear un paquete de ejemplo, `examples/`, con una criatura que trae código: un **huargo de dos cabezas**. Usa el esqueleto cuadrúpedo existente más una extensión de esqueleto, partes con vida propia, un comportamiento propio en GDScript y su equivalente abstracto en Python. Es más chico que el dragón y prueba lo mismo.
 3. **Criterios de aceptación:**
-   - se agrega copiando el directorio y activando el paquete, sin cambios en `brain/` ni en `client/`;
+   - se agrega copiando el directorio, sin cambios en `brain/` ni en `client/` ni pasos de activación;
    - `content validate` lo aprueba, y falla con un mensaje claro si se borra una faceta obligatoria;
    - aparece en el mapa de aparición en los biomas y con la densidad declarados, y el resto de las especies no cambia de lugar;
    - el combate abstracto lo resuelve en modo headless;
@@ -320,20 +340,27 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 
 ## 12. Riesgos
 
-- **Que la biblioteca de comportamientos y ataques quede corta** y todo termine en código de nivel 2. Mitigación: hacer crecer la biblioteca con cada criatura del bestiario, que funciona como prueba de su alcance.
-- **Contenido externo que rompe el tono** (criaturas que hablan, magia frecuente). Mitigación: los tests de contrato aplican las reglas del diseño (bestias sin inteligencia, rasgos sobrenaturales en lista cerrada) y el jugador ve qué cambia cada paquete.
-- **Código de terceros** con todos los permisos del juego (sección 8).
+- **Que la biblioteca de comportamientos y ataques quede corta** y casi todas las piezas terminen necesitando código. Mitigación: hacer crecer la biblioteca con cada criatura del bestiario, que funciona como prueba de su alcance.
+- **Contenido externo que rompe el tono** (criaturas que hablan, magia frecuente). Mitigación: las dinámicas cerradas y los tests de contrato (bestias sin inteligencia, solo rasgos sobrenaturales del juego).
+- **Código de terceros** con todos los permisos del juego. Aceptado al decidir que no hay permisos (sección 8).
 - **Costo de la migración** del catálogo actual. Mitigación: hacerla antes de que crezca, junto con T13.
 
-## 13. Decisiones pendientes
+## 13. Decisiones
 
-Ya decidido: ids únicos y referencias por id entre elementos (sección 1.1, 6 de diciembre de 2026).
+### Tomadas (6 de diciembre de 2026)
 
-1. Adoptar el modelo de paquetes y piezas, y migrar `catalog/` a `content/core/`.
-2. Los dos niveles (solo datos y con código) y la política de confianza para paquetes con código.
-3. Que los paquetes nuevos en un mundo en curso entren con la próxima era.
-4. Que un paquete pueda agregar rasgos sobrenaturales solo como piezas `trait`, que el jugador ve listadas al activarlo.
-5. La lista inicial de puntos de enganche de la API de plugins (sección 8).
-6. Los nombres: carpeta `content/`, y los términos *paquete* y *pieza*.
-7. Hacer la PoC de la sección 11 antes o junto con T13.
-8. Dinámica de caídas de objetos (`drops`): probabilidad, cantidad y condiciones. Se trabaja en la sesión sobre las dinámicas del juego.
+1. **Se adopta el modelo de paquetes y piezas** y se migra `catalog/` a `content/core/` (sección 10).
+2. **Un solo tipo de pieza:** el código es opcional y no distingue a una pieza de otra (sección 8).
+3. **Sin permisos ni activación:** si una pieza está presente, se suma al juego (secciones 6.1 y 8).
+4. **Dinámicas cerradas:** los paquetes solo definen piezas dentro de las dinámicas predefinidas del juego; no agregan dinámicas, tipos de pieza ni rasgos sobrenaturales (principio 8).
+5. **Piezas enganchables:** cada pieza define sus propios puntos de enganche y a qué puntos del portador se asocia (sección 6.7).
+6. **Ids únicos** y referencias por id entre elementos (sección 1.1).
+
+### Pendientes
+
+1. **Cuándo entra una pieza nueva en un mundo en curso:** al cargar la partida o con la próxima era (sección 9).
+2. **Puntos de enganche de las armas** en detalle: se analizan con las dinámicas de las armas (sección 6.7).
+3. **Caídas de objetos (`drops`):** probabilidad, cantidad y condiciones. Se trabajan con las dinámicas del juego (sección 1.1).
+4. La lista inicial de **puntos de extensión** para el código de las piezas (sección 8).
+5. Los nombres: carpeta `content/` y los términos *paquete* y *pieza*.
+6. Hacer la PoC de la sección 11 antes o junto con T13.
