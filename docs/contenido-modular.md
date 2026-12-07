@@ -318,7 +318,7 @@ Hay **un solo tipo de pieza**: el código es opcional y una pieza con código se
 
 El catálogo actual está ordenado por tipo de archivo (`catalog/creatures/warg.yaml`, `catalog/items/sword.yaml`, `catalog/rigs/`, `catalog/animations/`). La migración:
 
-1. **Antes de seguir con el cargador de catálogo (T13):** implementar el registro directamente con el formato de piezas, para no construir dos cargadores.
+1. **T13 pasa a ser el registro de contenido** (decidido el 6 de diciembre de 2026): el cargador de catálogo y configuración se implementa directamente con el formato de paquetes y piezas, en etapas, para no construir dos cargadores. El detalle de las etapas está en el backlog.
 2. Pasar a piezas las criaturas, objetos y perfiles de PNJ existentes. Cada versión de un objeto (`sword.yaml`, `sword_hd.yaml`) pasa a ser `model/stylized.yaml` y `model/realistic.yaml` de una sola pieza `items/sword/`.
 3. Esqueletos y animaciones pasan a piezas `body_plan`.
 4. Los vocabularios comunes (`wardrobe.yaml`, `outfits.yaml`, `heraldry.yaml`, `textures.yaml`, `npc_assets/`) van a `content/core/shared/` mientras se decide si cada prenda y peinado será una pieza propia.
@@ -343,7 +343,7 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 - **Que la biblioteca de comportamientos y ataques quede corta** y casi todas las piezas terminen necesitando código. Mitigación: hacer crecer la biblioteca con cada criatura del bestiario, que funciona como prueba de su alcance.
 - **Contenido externo que rompe el tono** (criaturas que hablan, magia frecuente). Mitigación: las dinámicas cerradas y los tests de contrato (bestias sin inteligencia, solo rasgos sobrenaturales del juego).
 - **Código de terceros** con todos los permisos del juego. Aceptado al decidir que no hay permisos (sección 8).
-- **Costo de la migración** del catálogo actual. Mitigación: hacerla antes de que crezca, junto con T13.
+- **Costo de la migración** del catálogo actual. Mitigación: hacerla antes de que crezca, apoyada en la primera etapa de T13.
 
 ## 13. Decisiones
 
@@ -355,6 +355,7 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 4. **Dinámicas cerradas:** los paquetes solo definen piezas dentro de las dinámicas predefinidas del juego; no agregan dinámicas, tipos de pieza ni rasgos sobrenaturales (principio 8).
 5. **Piezas enganchables:** cada pieza define sus propios puntos de enganche y a qué puntos del portador se asocia (sección 6.7).
 6. **Ids únicos** y referencias por id entre elementos (sección 1.1).
+7. **T13 se redefine como el registro de contenido y la configuración**, implementado en etapas (sección 10).
 
 ### Pendientes
 
@@ -363,4 +364,4 @@ Validar el diseño de punta a punta **sin tocar el código del juego después de
 3. **Caídas de objetos (`drops`):** probabilidad, cantidad y condiciones. Se trabajan con las dinámicas del juego (sección 1.1).
 4. La lista inicial de **puntos de extensión** para el código de las piezas (sección 8).
 5. Los nombres: carpeta `content/` y los términos *paquete* y *pieza*.
-6. Hacer la PoC de la sección 11 antes o junto con T13.
+6. Cuándo hacer la PoC de la sección 11 (T88).

@@ -314,7 +314,7 @@ docs/           diseño y arquitectura (fuente de verdad)
   - **sin permisos ni activación:** si una pieza está presente, se suma al juego;
   - **dinámicas cerradas:** los paquetes solo definen piezas dentro de las dinámicas predefinidas; no agregan mecánicas, tipos de pieza ni rasgos sobrenaturales;
   - las **piezas enganchables** definen sus propios puntos de enganche y a qué puntos del portador se asocian.
-- Reemplaza la organización por tipo de archivo de `catalog/` (sección 14) por `content/<paquete>/<tipo>/<id>/`. Conviene migrar antes de T13 (cargador de catálogo).
+- Reemplaza la organización por tipo de archivo de `catalog/` (sección 14) por `content/<paquete>/<tipo>/<id>/`. T13 se redefine como el registro de contenido y la configuración, implementado en etapas.
 - Detalle, ejemplo y pendientes en `docs/contenido-modular.md`.
 
 ## Pendientes
